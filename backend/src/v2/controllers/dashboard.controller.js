@@ -240,7 +240,7 @@ const summary = asyncHandler(async (req, res) => {
     if (areaIds.length) {
       assignedAreas = await Area.findAll({
         where: { id: { [Op.in]: areaIds } },
-        attributes: ['id', 'name', 'code', 'category'],
+        attributes: ['id', 'name', 'landmark', 'city', 'pincode', 'status'],
         order: [['name', 'ASC']]
       });
     }
@@ -298,7 +298,7 @@ const summary = asyncHandler(async (req, res) => {
   if(requestedWardId){
     [teamNagarsevaks,teamEmployees]=await Promise.all([
       nagarRole?User.findAll({where:{roleId:nagarRole.id,wardId:requestedWardId,status:'ACTIVE'},attributes:['id','name','mobile','roleId'],order:[['name','ASC']]}):[],
-      empRole?User.findAll({where:{roleId:empRole.id,wardId:requestedWardId,status:'ACTIVE'},attributes:['id','name','mobile'],include:[{model:Employee,as:'employeeProfile',attributes:['designation']}],order:[['name','ASC']]}):[],
+      empRole?User.findAll({where:{roleId:empRole.id,wardId:requestedWardId,status:'ACTIVE'},attributes:['id','name','mobile','roleId'],include:[{model:Employee,as:'employeeProfile',attributes:['designation']}],order:[['name','ASC']]}):[],
     ]);
     const nagarPhotos=await nagarsevakPublicByIds(teamNagarsevaks.map(u=>u.id));
     teamNagarsevaks=teamNagarsevaks.map(u=>{
