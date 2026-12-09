@@ -10,6 +10,7 @@ const { success } = require('../../utils/apiResponse');
 const { allowedWardIds, isWardAllowed } = require('../services/wardScope');
 const { getVisibleNagarsevakIds, isNagarsevakVisibleInWard, syncWardCommunityMembership } = require('../../services/wardActivation.service');
 const { nagarsevakPublicByIds } = require('../../utils/photo');
+const { hydrateUsers } = require('../../services/accountStore');
 const { formatWardLabel, formatWardNumber } = require('../../utils/wardFormat');
 const { notifyUsers } = require('../../services/notify.service');
 
@@ -146,8 +147,8 @@ async function ensureWardGroup(wardId) {
   if (!ward || ward.status !== 'ACTIVE') return null;
   const name = `${formatWardLabel(ward, 'Ward')} Community`;
   const [group] = await Chat.findOrCreate({
-    where: { wardId, type: 'WARD' },
-    defaults: { id: crypto.randomUUID(), wardId, name, type:'WARD', createdByUserId:null, isActive:true, mode:'CHAT' }
+    where: { wardId, type: 'WARD', nagarsevakUserId: null },
+    defaults: { id: crypto.randomUUID(), wardId, nagarsevakUserId: null, name, type:'WARD', createdByUserId:null, isActive:true, mode:'CHAT' }
   });
   if (!group.isActive || group.name !== name) await group.update({ name, isActive:true, mode:'CHAT' });
   await reconcileWardGroupMembers(wardId);
@@ -434,7 +435,9 @@ async function ensureUserGroups(user) {
   }
 }
 
-async function unreadCountForGroup(groupId, userId, options = {}) {
+async function unreadCountForGroup(group, userId, options = {}) {
+  const groupId = typeof group === 'object' ? group.id : group;
+  const groupType = typeof group === 'object' ? group.type : null;
   const kind = await Chat.resolveKind(groupId);
   if (!kind) return 0;
   const Message = kind === 'all' ? Chat.AllChatMessage : Chat.GroupChatMessage;
@@ -447,22 +450,20 @@ async function unreadCountForGroup(groupId, userId, options = {}) {
     asDate(member?.lastClearedAt),
     asDate(state?.lastClearedAt),
   ].filter(Boolean);
-  let since = sinceDates.sort((a, b) => a.getTime() - b.getTime()).pop() || null;
-  if (!since) {
-    const now = new Date();
-    await saveChatState(groupId, userId, { lastReadAt: now });
-    if (member && !member.lastReadAt) {
-      await member.update({ lastReadAt: now }).catch(() => {});
-    }
-    return 0;
+  const since = sinceDates.sort((a, b) => a.getTime() - b.getTime()).pop()
+    || asDate(options.userCreatedAt)
+    || new Date(0);
+  const where = {
+    groupId,
+    senderUserId: { [Op.ne]: userId },
+    createdAt: { [Op.gt]: since },
+  };
+  if (options.isCitizen && groupType === 'NAGARSEVAK') {
+    where[Op.or] = [{ senderUserId: userId }, { recipientUserId: userId }];
   }
-  return Message.count({
-    where: {
-      groupId,
-      senderUserId: { [Op.ne]: userId },
-      createdAt: { [Op.gt]: since },
-    },
-  });
+  const hiddenIds = await hiddenIdsFor(groupId, userId);
+  if (hiddenIds.length) where.id = { [Op.notIn]: hiddenIds };
+  return Message.count({ where });
 }
 
 const listGroups = asyncHandler(async (req, res) => {
@@ -507,6 +508,9 @@ const listGroups = asyncHandler(async (req, res) => {
   const allowed = allowedForGroups;
   const reqNagarId = String(req.query.nagarsevakUserId || req.query.panelId || '').trim();
 
+  const memberships = await Chat.Member.findAll({ where: { userId: req.user.id }, attributes: ['groupId'] });
+  const memberGroupIds = new Set(memberships.map(x => String(x.groupId)));
+
   const visibleRows = rows.filter(g => {
     const inWard = req.user.roleName === 'SUPER_ADMIN' || String(g.wardId) === String(req.user.wardId || '') || (allowed && allowed.map(String).includes(String(g.wardId)));
     if (!inWard) return false;
@@ -516,16 +520,15 @@ const listGroups = asyncHandler(async (req, res) => {
       if (!visible.has(gNagarId)) return false;
     }
     if (req.user.roleName === 'NAGARSEVAK') {
-      // Nagarsevak sees ONLY their own community group and their own direct chat
-      if (g.type === 'WARD') return gNagarId === String(req.user.id);
+      if (g.type === 'WARD') return gNagarId === String(req.user.id) || !gNagarId;
       if (g.type === 'NAGARSEVAK') return gNagarId === String(req.user.id);
-      return g.createdByUserId === req.user.id;
+      return String(g.createdByUserId) === String(req.user.id) || memberGroupIds.has(String(g.id));
     }
     if (req.user.roleName === 'EMPLOYEE') {
       if (String(g.wardId) !== String(req.user.wardId)) return false;
       const managerId = req.user.employeeProfile?.managerUserId;
       if (g.type === 'WARD') {
-        return managerId ? gNagarId === String(managerId) : !gNagarId;
+        return managerId ? (gNagarId === String(managerId) || !gNagarId) : !gNagarId;
       }
       if (g.type === 'NAGARSEVAK') {
         return !managerId || gNagarId === String(managerId);
@@ -535,37 +538,41 @@ const listGroups = asyncHandler(async (req, res) => {
     if (req.user.roleName === 'CITIZEN') {
       if (String(g.wardId) !== String(req.user.wardId)) return false;
       if (reqNagarId) {
-        if (g.type === 'WARD') return gNagarId === reqNagarId;
+        if (g.type === 'WARD') return gNagarId === reqNagarId || !gNagarId;
         if (g.type === 'NAGARSEVAK') return gNagarId === reqNagarId;
         return false;
       }
-      if (g.type === 'WARD') return gNagarId ? citizenVisible.has(gNagarId) : false;
+      if (g.type === 'WARD') return gNagarId ? citizenVisible.has(gNagarId) : true;
       if (g.type === 'NAGARSEVAK') return citizenVisible.has(gNagarId);
-      return g.type === 'CUSTOM';
+      return false;
     }
     return true;
   });
 
-  const memberships = await Chat.Member.findAll({ where: { userId: req.user.id }, attributes: ['groupId'] });
-  const ids = new Set(memberships.map(x => x.groupId));
+  const ids = new Set([...memberGroupIds]);
   if (req.user.roleName === 'SUPER_ADMIN' || req.user.roleName === 'SUB_MASTER_ADMIN' || req.user.roleName === 'CITIZEN' || req.user.roleName === 'NAGARSEVAK') {
-    visibleRows.forEach((g) => ids.add(g.id));
+    visibleRows.forEach((g) => {
+      if (g.type !== 'CUSTOM' || String(g.createdByUserId) === String(req.user.id)) {
+        ids.add(String(g.id));
+      }
+    });
   }
   if (req.user.roleName === 'EMPLOYEE') {
     const managerId = req.user.employeeProfile?.managerUserId;
     visibleRows.forEach((g) => {
-      if (g.type === 'WARD') ids.add(g.id);
+      if (g.type === 'WARD') ids.add(String(g.id));
       if (g.type === 'NAGARSEVAK' && (!managerId || String(g.nagarsevakUserId) === String(managerId))) {
-        ids.add(g.id);
+        ids.add(String(g.id));
       }
     });
   }
   const observer = req.user.roleName === 'SUPER_ADMIN' || req.user.roleName === 'SUB_MASTER_ADMIN';
+  const isCitizenUser = req.user.roleName === 'CITIZEN';
   const summary = String(req.query.summary || '') === '1';
   const [unreadEntries, lastMessageEntries] = await Promise.all([
     Promise.all(visibleRows.map(async (g) => {
       try {
-        return [g.id, await unreadCountForGroup(g.id, req.user.id, { observer, userCreatedAt: req.user.createdAt })];
+        return [g.id, await unreadCountForGroup(g, req.user.id, { observer, isCitizen: isCitizenUser, userCreatedAt: req.user.createdAt })];
       } catch (err) {
         console.error('[CHAT UNREAD]', err.message);
         return [g.id, 0];
@@ -580,6 +587,9 @@ const listGroups = asyncHandler(async (req, res) => {
         if (clearedAt) {
           where.createdAt = { [Op.gt]: clearedAt };
         }
+        if (isCitizenUser && g.type === 'NAGARSEVAK') {
+          where[Op.or] = [{ senderUserId: req.user.id }, { recipientUserId: req.user.id }];
+        }
         const hiddenIds = await hiddenIdsFor(g.id, req.user.id);
         if (hiddenIds.length) {
           where.id = { [Op.notIn]: hiddenIds };
@@ -587,7 +597,7 @@ const listGroups = asyncHandler(async (req, res) => {
         const msg = await Message.findOne({
           where,
           order: [['createdAt', 'DESC']],
-          attributes: ['id', 'groupId', 'senderUserId', 'messageType', 'content', 'createdAt'],
+          attributes: ['id', 'groupId', 'senderUserId', 'recipientUserId', 'messageType', 'content', 'createdAt'],
         });
         return [g.id, msg ? (msg.toJSON ? msg.toJSON() : msg) : null];
       } catch (err) {
@@ -612,13 +622,14 @@ const listGroups = asyncHandler(async (req, res) => {
         photo: extra?.photo || (typeof g.nagarsevak?.getDataValue === 'function' ? g.nagarsevak.getDataValue('photo') : null) || row.nagarsevak?.photo || null,
       };
     }
+    const canSubAdminManage = req.user.roleName === 'SUB_MASTER_ADMIN' && g.type === 'CUSTOM' && isWardAllowed(req, g.wardId);
     return {
       ...row,
       lastMessage: lastMessageMap[g.id] || null,
       unreadCount: Number(unreadMap[g.id] || 0),
-      isMember: ids.has(g.id),
+      isMember: ids.has(String(g.id)),
       canClear: true,
-      canManage: req.user.roleName === 'SUPER_ADMIN' || (g.type === 'CUSTOM' && g.createdByUserId === req.user.id),
+      canManage: req.user.roleName === 'SUPER_ADMIN' || canSubAdminManage || (g.type === 'CUSTOM' && String(g.createdByUserId) === String(req.user.id)),
     };
   });
   return success(res, { data });
@@ -656,7 +667,10 @@ const deleteGroup = asyncHandler(async (req, res) => {
   const group = await Chat.findByPk(req.params.id);
   if (!group || !group.isActive) throw new ApiError(404, 'Chat group not found');
   if (group.type !== 'CUSTOM') throw new ApiError(400, 'System groups cannot be deleted');
-  if (req.user.roleName !== 'SUPER_ADMIN' && group.createdByUserId !== req.user.id) throw new ApiError(403, 'Only the group creator or Master Admin can delete this group');
+  const canSubAdminManage = req.user.roleName === 'SUB_MASTER_ADMIN' && isWardAllowed(req, group.wardId);
+  if (req.user.roleName !== 'SUPER_ADMIN' && !canSubAdminManage && group.createdByUserId !== req.user.id) {
+    throw new ApiError(403, 'Only the group creator or Admin can delete this group');
+  }
   await group.update({ isActive: false });
   return success(res, { message: 'Group archived.' });
 });
@@ -708,6 +722,7 @@ const listMessages = asyncHandler(async (req, res) => {
   rows.reverse();
   const hiddenIds = new Set(await hiddenIdsFor(group.id, req.user.id));
   const visibleRows = hiddenIds.size ? rows.filter((m) => !hiddenIds.has(String(m.id))) : rows;
+  await hydrateUsers(visibleRows.map(m => m.sender).filter(Boolean), Role).catch(() => {});
   const senderPhotos = await nagarsevakPublicByIds(visibleRows.map(m => m.senderUserId));
   const userRole = String(req.user?.roleName || '').toUpperCase();
   const isReqUserCitizen = userRole === 'CITIZEN' || (!['SUPER_ADMIN', 'SUB_MASTER_ADMIN', 'NAGARSEVAK', 'EMPLOYEE'].includes(userRole));
@@ -719,7 +734,8 @@ const listMessages = asyncHandler(async (req, res) => {
     }
     const extra = senderPhotos.get(String(m.senderUserId));
     if (json.sender) {
-      if (extra?.photo) json.sender.photo = extra.photo;
+      const hydratedPhoto = typeof m.sender?.getDataValue === 'function' ? m.sender.getDataValue('photo') : null;
+      json.sender.photo = extra?.photo || hydratedPhoto || json.sender.photo || null;
       if (!json.sender.name && json.sender.person?.fullName) {
         json.sender.name = json.sender.person.fullName;
       }
@@ -743,8 +759,11 @@ const sendMessage = asyncHandler(async (req, res) => {
     const visible = await isNagarsevakVisibleInWard(group.wardId, group.nagarsevakUserId);
     if (!visible) throw new ApiError(403, 'This Nagarsevak is not available for chat.');
   }
-  if (group.mode === 'BROADCAST' && req.user.roleName !== 'SUPER_ADMIN' && group.createdByUserId !== req.user.id) {
-    throw new ApiError(403, 'Only the group owner or Master Admin can send in a broadcast group');
+  if (group.mode === 'BROADCAST') {
+    const canSubAdminBroadcast = req.user.roleName === 'SUB_MASTER_ADMIN' && isWardAllowed(req, group.wardId);
+    if (req.user.roleName !== 'SUPER_ADMIN' && !canSubAdminBroadcast && group.createdByUserId !== req.user.id) {
+      throw new ApiError(403, 'Only the group owner or Admin can send in a broadcast group');
+    }
   }
 
   const rawData = String(req.body.imageData || req.body.image || '').trim();
@@ -878,8 +897,9 @@ const image = asyncHandler(async (req, res) => {
   const fallbackMime = row.messageType === 'PDF' ? 'application/pdf' : row.messageType === 'VIDEO' ? 'video/mp4' : 'image/jpeg';
   res.set('Content-Type', row.imageMime || fallbackMime);
   if (row.messageType === 'PDF') {
-    const filename = row.content || `Document_${String(row.id).slice(0, 8)}.pdf`;
-    res.set('Content-Disposition', `inline; filename="${encodeURIComponent(filename)}"`);
+    const filename = String(row.content || `Document_${String(row.id).slice(0, 8)}.pdf`).replace(/[\r\n"]/g, '_');
+    const asciiFallback = filename.replace(/[^\x20-\x7E]/g, '_') || `Document_${String(row.id).slice(0, 8)}.pdf`;
+    res.set('Content-Disposition', `inline; filename="${asciiFallback}"; filename*=UTF-8''${encodeURIComponent(filename)}`);
   }
   res.set('Accept-Ranges', 'bytes');
   res.set('Cache-Control', 'private, max-age=3600');
@@ -909,7 +929,7 @@ const deleteMessage = asyncHandler(async (req, res) => {
 const joinGroup = asyncHandler(async (req, res) => {
   const group = await Chat.findByPk(req.params.id);
   if (!group || !group.isActive) throw new ApiError(404, 'Chat group not found');
-  if (req.user.roleName !== 'SUPER_ADMIN' && group.wardId !== req.user.wardId) throw new ApiError(403, 'You can join only groups in your ward');
+  if (req.user.roleName !== 'SUPER_ADMIN' && !isWardAllowed(req, group.wardId)) throw new ApiError(403, 'You can join only groups in an accessible ward');
   if (group.type === 'NAGARSEVAK' && req.user.roleName === 'CITIZEN') {
     const visible = await isNagarsevakVisibleInWard(group.wardId, group.nagarsevakUserId);
     if (!visible) throw new ApiError(404, 'Chat group not found');
@@ -992,6 +1012,9 @@ const getResidentDetails = asyncHandler(async (req, res) => {
   });
 
   if (!targetUser) throw new ApiError(404, 'Resident account not found');
+  if (req.user.roleName !== 'SUPER_ADMIN' && targetUser.wardId && !isWardAllowed(req, targetUser.wardId)) {
+    throw new ApiError(403, 'You can view details only for residents in your ward');
+  }
 
   let person = targetUser.person;
   if (!person && targetUser.mobile) {
@@ -1101,6 +1124,9 @@ const listDirectConversations = asyncHandler(async (req, res) => {
   }
 
   const wardId = req.query.wardId || req.user.wardId;
+  if (wardId && !isWardAllowed(req, wardId)) {
+    throw new ApiError(403, 'You do not have access to this ward');
+  }
   const whereGroup = { type: 'NAGARSEVAK', nagarsevakUserId: nagarId, isActive: true };
   if (wardId) whereGroup.wardId = wardId;
 
@@ -1110,7 +1136,7 @@ const listDirectConversations = asyncHandler(async (req, res) => {
   }
 
   if (!group) {
-    return success(res, { data: [] });
+    return success(res, { data: [], meta: { group: null } });
   }
 
   const messages = await Chat.Message.findAll({
@@ -1119,12 +1145,42 @@ const listDirectConversations = asyncHandler(async (req, res) => {
     attributes: ['id', 'groupId', 'senderUserId', 'recipientUserId', 'messageType', 'content', 'createdAt'],
   });
 
+  const allSenderIds = [...new Set(messages.flatMap(m => [m.senderUserId, m.recipientUserId]).filter(Boolean).map(String))];
+  const involvedUsers = allSenderIds.length
+    ? await User.findAll({
+        where: { id: { [Op.in]: allSenderIds } },
+        attributes: ['id', 'name', 'mobile', 'email', 'roleId', 'personId'],
+        include: [
+          { model: Role, attributes: ['name'] },
+          {
+            model: Person,
+            as: 'person',
+            attributes: ['id', 'fullName', 'mobile', 'gender'],
+            include: [
+              {
+                model: Family,
+                as: 'family',
+                attributes: ['id', 'familyName'],
+                include: [{ model: House, as: 'house', attributes: ['id', 'houseNumber', 'address'], include: [{ model: Area, as: 'area', attributes: ['id', 'name'] }] }]
+              }
+            ]
+          }
+        ]
+      })
+    : [];
+  await hydrateUsers(involvedUsers, Role).catch(() => {});
+  const userMap = new Map(involvedUsers.map(u => [String(u.id), u]));
+
   const citizenMap = new Map();
   for (const msg of messages) {
     const json = typeof msg.toJSON === 'function' ? msg.toJSON() : msg;
-    const isFromCitizen = String(json.senderUserId) !== String(nagarId);
-    const citizenId = isFromCitizen ? String(json.senderUserId) : String(json.recipientUserId || '');
+    const senderUser = userMap.get(String(json.senderUserId));
+    const senderRole = String(senderUser?.Role?.name || '').toUpperCase();
+    const isCitizenSender = senderRole === 'CITIZEN';
+    const citizenId = isCitizenSender ? String(json.senderUserId) : String(json.recipientUserId || '');
     if (!citizenId || citizenId === String(nagarId)) continue;
+    const targetUser = userMap.get(citizenId);
+    if (targetUser && String(targetUser.Role?.name || '').toUpperCase() !== 'CITIZEN') continue;
 
     if (!citizenMap.has(citizenId)) {
       citizenMap.set(citizenId, {
@@ -1140,31 +1196,9 @@ const listDirectConversations = asyncHandler(async (req, res) => {
 
   const citizenIds = [...citizenMap.keys()];
   if (!citizenIds.length) {
-    return success(res, { data: [], group: { id: group.id, name: group.name, wardId: group.wardId } });
+    return success(res, { data: [], meta: { group: { id: group.id, name: group.name, wardId: group.wardId } } });
   }
 
-  const users = await User.findAll({
-    where: { id: { [Op.in]: citizenIds } },
-    attributes: ['id', 'name', 'mobile', 'email', 'photo', 'roleId', 'personId'],
-    include: [
-      { model: Role, attributes: ['name'] },
-      {
-        model: Person,
-        as: 'person',
-        attributes: ['id', 'fullName', 'mobile', 'gender'],
-        include: [
-          {
-            model: Family,
-            as: 'family',
-            attributes: ['id', 'familyName'],
-            include: [{ model: House, as: 'house', attributes: ['id', 'houseNumber', 'address'], include: [{ model: Area, as: 'area', attributes: ['id', 'name'] }] }]
-          }
-        ]
-      }
-    ]
-  });
-
-  const userMap = new Map(users.map(u => [String(u.id), u]));
   const results = [];
   for (const cid of citizenIds) {
     const u = userMap.get(cid);
@@ -1180,6 +1214,7 @@ const listDirectConversations = asyncHandler(async (req, res) => {
     if (houseNo) addrParts.push(`House #${houseNo}`);
     if (areaName) addrParts.push(areaName);
 
+    const userPhoto = typeof u?.getDataValue === 'function' ? u.getDataValue('photo') : null;
     results.push({
       id: `${group.id}_${cid}`,
       groupId: group.id,
@@ -1188,7 +1223,7 @@ const listDirectConversations = asyncHandler(async (req, res) => {
       citizenId: cid,
       citizenName: name,
       citizenMobile: mobile,
-      citizenPhoto: u?.photo || null,
+      citizenPhoto: userPhoto || u?.photo || null,
       address: addrParts.join(', '),
       lastMessage: meta.lastMessage,
       unreadCount: 0,

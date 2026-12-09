@@ -27602,6 +27602,294 @@ html body .user-portal .home-health-btn.is-more{
   }
 }
 
+/* =========================================================
+   PROFILE PHOTO MODAL, DASHBOARD POLISH & CHAT UPGRADES
+   ========================================================= */
+html body .profile-id-card{
+  display: flex !important;
+  align-items: center !important;
+  gap: 14px !important;
+  padding: 14px 16px !important;
+  border-radius: 14px !important;
+  background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%) !important;
+  border: 1px solid #e2e8f0 !important;
+}
+html body .profile-hero-face{
+  width: 60px !important;
+  height: 60px !important;
+  min-width: 60px !important;
+  border: 2px solid #ffffff !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12) !important;
+}
+html body .profile-hero-pills{
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 6px !important;
+  margin: 4px 0 !important;
+}
+html body .profile-ward-pill{
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: 2px 9px !important;
+  border-radius: 999px !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  background: #e2e8f0 !important;
+  color: #334155 !important;
+}
+
+/* Dashboard Admin Header Identity */
+html body .dash-admin-identity{
+  display: flex !important;
+  align-items: center !important;
+  gap: 14px !important;
+  min-width: 0 !important;
+}
+html body .dash-admin-avatar{
+  width: 52px !important;
+  height: 52px !important;
+  min-width: 52px !important;
+  border-radius: 50% !important;
+  border: 2px solid #e2e8f0 !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08) !important;
+}
+
+/* Dashboard Agenda 3-col Grid + 3rd Card Accent */
+html body .dash-section-header{
+  flex-wrap: wrap !important;
+  gap: 10px !important;
+}
+html body .dash-agenda-grid{
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 16px !important;
+}
+html body .dash-agenda-card.agenda-anniversary{
+  border-top: 4px solid #d97706 !important;
+}
+@media (max-width: 1120px){
+  html body .dash-agenda-grid{
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+@media (max-width: 720px){
+  html body .dash-agenda-grid{
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* Schedule Grid, Filter Bar & Mobile Cards */
+html body .schedule-card{
+  margin-bottom: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  height: 100% !important;
+}
+html body .schedule-metrics-pills .metric-pill{
+  min-width: 0 !important;
+}
+html body .schedule-filter-pills-bar{
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  margin-bottom: 14px !important;
+}
+html body .dash-hero-scope-line,
+html body .dash-hero-meta-item{
+  flex-wrap: wrap !important;
+  max-width: 100% !important;
+  word-break: break-word !important;
+}
+html body .wa-card-header,
+html body .wa-card-footer,
+html body .wa-input-group label{
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+}
+
+@media (max-width: 720px){
+  html body .dash-top-bar{
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+  }
+  html body .dash-hero-main-row{
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 12px !important;
+  }
+  html body .dash-hero-avatar{
+    width: 68px !important;
+    height: 68px !important;
+  }
+  html body .schedule-section-header{
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+  }
+  html body .schedule-header-actions{
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+  }
+  html body .schedule-metrics-pills{
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+  html body .schedule-header-btn-group{
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+  html body .schedule-filter-pills-bar{
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    padding-bottom: 4px !important;
+    scrollbar-width: none !important;
+  }
+  html body .schedule-filter-pills-bar::-webkit-scrollbar{ display: none !important; }
+  html body .schedule-filter-pills-bar .schedule-filter-pill{
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+  }
+  html body .dash-compact-sub{
+    white-space: normal !important;
+    flex-wrap: wrap !important;
+    gap: 4px 8px !important;
+  }
+  html body .dash-compact-citizen,
+  html body .dash-compact-loc{
+    white-space: normal !important;
+    flex-shrink: 1 !important;
+  }
+}
+
+@media (max-width: 420px){
+  html body .admin-dashboard-page .stat-grid{
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+  html body .admin-dashboard-page .stat-card{
+    padding: 14px 16px !important;
+  }
+  html body .admin-dashboard-page .stat-card span{
+    font-size: 11.5px !important;
+  }
+  html body .admin-dashboard-page .stat-card strong{
+    font-size: 22px !important;
+  }
+}
+
+/* =========================================================
+   CHAT / GROUPS DESKTOP + MOBILE UX POLISH
+   ========================================================= */
+@media (min-width: 801px){
+  html body .wa-chat{
+    height: clamp(540px, calc(100vh - 155px), 780px) !important;
+    min-height: 540px !important;
+  }
+}
+html body .wa-thread-bar{
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 8px 14px !important;
+  background: #f8fafc !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+  scrollbar-width: none !important;
+}
+html body .wa-thread-bar::-webkit-scrollbar{ display: none !important; }
+html body .wa-thread-pill{
+  flex: 0 0 auto !important;
+  padding: 5px 12px !important;
+  border-radius: 999px !important;
+  border: 1px solid #cbd5e1 !important;
+  background: #ffffff !important;
+  color: #334155 !important;
+  font-size: 12px !important;
+  font-weight: 650 !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+  transition: all 0.15s ease !important;
+}
+html body .wa-thread-pill.is-active{
+  background: #0f766e !important;
+  border-color: #0f766e !important;
+  color: #ffffff !important;
+}
+html body .wa-direct-reply-chip{
+  margin-left: auto !important;
+  padding: 2px 8px !important;
+  border-radius: 999px !important;
+  border: 1px solid #bfdbfe !important;
+  background: #eff6ff !important;
+  color: #1d4ed8 !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+}
+html body .wa-reply-banner{
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  padding: 6px 12px !important;
+  margin-bottom: 6px !important;
+  border-radius: 10px !important;
+  background: #f0fdfa !important;
+  border: 1px solid #99f6e4 !important;
+  color: #0f766e !important;
+  font-size: 12px !important;
+  font-weight: 650 !important;
+}
+html body .wa-reply-clear{
+  border: none !important;
+  background: transparent !important;
+  color: #0f766e !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  padding: 2px 6px !important;
+}
+
+@media (max-width: 800px){
+  html body .wa-page-container.chat-open .wa-conversation-panel{
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+  }
+  html body .wa-sidebar{
+    height: calc(100dvh - 170px) !important;
+    min-height: 360px !important;
+  }
+  html body .wa-chat-header{
+    min-height: 58px !important;
+    height: auto !important;
+    padding: 8px 10px !important;
+    gap: 8px !important;
+  }
+  html body .wa-header-actions{
+    gap: 4px !important;
+    flex-shrink: 0 !important;
+  }
+  html body .wa-header-actions .wa-btn-text{
+    display: none !important;
+  }
+  html body .wa-msg-dots{
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    min-height: 34px !important;
+    font-size: 16px !important;
+  }
+}
+
 
 
 

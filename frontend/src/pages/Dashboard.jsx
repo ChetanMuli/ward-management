@@ -869,8 +869,11 @@ export default function Dashboard() {
       if (document.visibilityState === 'hidden') return;
       loadDashboard();
     }, 10000);
+    const onUserUpdated = () => loadDashboard();
+    window.addEventListener('ward:user-updated', onUserUpdated);
     return () => {
       clearInterval(timer);
+      window.removeEventListener('ward:user-updated', onUserUpdated);
     };
   }, [loadDashboard]);
 
@@ -966,10 +969,17 @@ export default function Dashboard() {
     <div className={`admin-dashboard-page ${field ? 'is-field-desk' : 'is-admin-desk'}`}>
       {!field && (
       <div className="dash-top-bar">
-        <div>
-          <div className="dash-kicker">MUNICIPAL DESK · OVERVIEW</div>
-          <h1 className="dash-heading">{title}</h1>
-          <p className="dash-subheading">{subtitle}</p>
+        <div className="dash-admin-identity">
+          <FaceAvatar
+            name={data.user?.name || user?.name}
+            photo={data.user?.photo || user?.photo}
+            className="dash-admin-avatar"
+          />
+          <div>
+            <div className="dash-kicker">MUNICIPAL DESK · OVERVIEW</div>
+            <h1 className="dash-heading">{title}</h1>
+            <p className="dash-subheading">{subtitle}</p>
+          </div>
         </div>
 
         <div className="dash-scope-badge">
@@ -1143,10 +1153,6 @@ export default function Dashboard() {
                 <button type="button" className="schedule-export-btn schedule-export-btn-top" onClick={handleExportDashboardSchedulePdf} title="Export daily schedule as PDF">
                   Export PDF
                 </button>
-                <div className="agenda-total-chip schedule-total-chip">
-                  <span>Total Scheduled Today:</span>
-                  <strong>{scheduleSummary?.todayTotal ?? 0}</strong>
-                </div>
               </div>
             </div>
 
@@ -1823,7 +1829,7 @@ export default function Dashboard() {
                   myEmployees.map((emp) => (
                     <div key={emp.id} className="dash-emp-card">
                       <div className="emp-card-left">
-                        <FaceAvatar name={emp.name} className="emp-avatar" />
+                        <FaceAvatar name={emp.name} photo={emp.photo} className="emp-avatar" />
                         <div>
                           <strong>{emp.name}</strong>
                           <span className="emp-desig">{emp.designation}</span>
@@ -1919,7 +1925,7 @@ export default function Dashboard() {
             return (
               <>
                 <div className="detail-card complaint-photo-block" style={{ marginTop: '14px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '8px' }}>
                     <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px' }}>
                       Images Uploaded by Resident (Problem Photos)
                     </h3>
@@ -1967,7 +1973,7 @@ export default function Dashboard() {
                     background: resolutionPhotos.length ? '#f0fdf4' : '#ffffff'
                   }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '8px' }}>
                     <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px' }}>
                       After-Work Images (Employee / Nagarsevak)
                     </h3>

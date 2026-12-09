@@ -17,6 +17,7 @@ function defineLoginModel(name, tableName, extra = {}) {
     twoFactorEnabled: { type: DataTypes.BOOLEAN, defaultValue: false },
     lastLoginAt: DataTypes.DATE,
     wardId: { type: DataTypes.UUID, allowNull: true },
+    photo: { type: DataTypes.TEXT('long'), allowNull: true },
     ...extra,
   }, {
     tableName,
@@ -42,7 +43,6 @@ const NagarsevakUser = defineLoginModel('NagarsevakUser', 'nagarsevak_users', {
   wardSeat: { type: DataTypes.STRING, allowNull: true, field: 'ward_seat' },
   partyName: { type: DataTypes.STRING, allowNull: true, field: 'party_name' },
   officialAddress: { type: DataTypes.TEXT, allowNull: true, field: 'official_address' },
-  photo: { type: DataTypes.TEXT('long'), allowNull: true },
   bio: { type: DataTypes.TEXT, allowNull: true },
   officeTimings: { type: DataTypes.STRING, allowNull: true, field: 'office_timings' },
   whatsapp: { type: DataTypes.STRING, allowNull: true },

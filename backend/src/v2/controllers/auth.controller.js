@@ -11,6 +11,7 @@ const { listRegistrationOptions, resolveSignupWard } = require('../../services/r
 const otpStore = require('../../services/otp.service');
 const outbound = require('../../services/outbound.service');
 const { sanitisePhoto } = require('../../utils/photo');
+const { persistDataUrl } = require('../../utils/portalMedia');
 const { syncLogin, ROLE_MODELS } = require('../../services/accountStore');
 
 const COMPANY = 'KairoEdge Technologies PVT LTD';
@@ -159,7 +160,7 @@ const login = asyncHandler(async (req, res) => {
         ward: user.ward,
         employeeProfile: employee || null,
         permissions,
-        photo: roleName === 'NAGARSEVAK' ? (user.getDataValue('photo') || null) : null,
+        photo: user.getDataValue('photo') || null,
         wardSeat: roleName === 'NAGARSEVAK' ? (user.getDataValue('wardSeat') || null) : null,
         partyName: roleName === 'NAGARSEVAK' ? (user.getDataValue('partyName') || null) : null,
         officialAddress: roleName === 'NAGARSEVAK' ? (user.getDataValue('officialAddress') || null) : null,
@@ -271,18 +272,25 @@ const updateProfile = asyncHandler(async(req,res)=>{
   const user=await User.findByPk(req.user.id);
   if(!user) throw new ApiError(404,'Account not found');
   const patch={};
-  for(const k of ['name','email','mobile']) if(k in req.body) patch[k]=String(req.body[k]??'').trim();
+  if('name' in req.body) patch.name=String(req.body.name??'').trim();
+  if('email' in req.body) patch.email=String(req.body.email??'').trim().toLowerCase();
+  if('mobile' in req.body) patch.mobile=String(req.body.mobile??'').replace(/\D/g,'');
   if(!patch.name || !String(patch.name).trim()) throw new ApiError(400,'Name is required');
   if(patch.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(patch.email))) throw new ApiError(400,'Please enter a valid email');
   if(patch.mobile && !/^\d{10}$/.test(String(patch.mobile))) throw new ApiError(400,'Mobile must be exactly 10 digits');
-  if(patch.email && patch.email!==user.email){const exists=await User.findOne({where:{email:patch.email}});if(exists)throw new ApiError(409,'This email / login ID is already in use');}
-  if(patch.mobile && patch.mobile!==user.mobile){const exists=await User.findOne({where:{mobile:patch.mobile}});if(exists)throw new ApiError(409,'This mobile number is already in use');}
+  if(patch.email && patch.email!==user.email){const exists=await User.findOne({where:{email:patch.email,id:{[Op.ne]:user.id}},paranoid:false});if(exists)throw new ApiError(409,'This email / login ID is already in use');}
+  if(patch.mobile && patch.mobile!==user.mobile){const exists=await User.findOne({where:{mobile:patch.mobile,id:{[Op.ne]:user.id}},paranoid:false});if(exists)throw new ApiError(409,'This mobile number is already in use');}
+
+  if (Object.prototype.hasOwnProperty.call(req.body, 'photo')) {
+    const cleanPhoto = sanitisePhoto(req.body.photo);
+    patch.photo = cleanPhoto && cleanPhoto.startsWith('data:image/')
+      ? persistDataUrl(cleanPhoto, `profile-${user.id}`)
+      : cleanPhoto;
+    user.setDataValue('photo', patch.photo);
+  }
+
   const canNagar = req.user.roleName === 'NAGARSEVAK';
   if (canNagar) {
-    if (Object.prototype.hasOwnProperty.call(req.body, 'photo')) {
-      patch.photo = sanitisePhoto(req.body.photo);
-      user.setDataValue('photo', patch.photo);
-    }
     for (const k of ['bio', 'officeTimings', 'whatsapp', 'gallery', 'achievements', 'socialLinks', 'officialAddress', 'partyName', 'wardSeat']) {
       if (Object.prototype.hasOwnProperty.call(req.body, k)) {
         patch[k] = req.body[k];
@@ -291,11 +299,11 @@ const updateProfile = asyncHandler(async(req,res)=>{
     }
   }
   await user.update(patch);
-  if (canNagar) await syncLogin(user, Role).catch(() => {});
+  await syncLogin(user, Role).catch(() => {});
   return success(res,{
     data:{
       id:user.id,name:user.name,email:user.email,mobile:user.mobile,
-      photo:canNagar?(user.getDataValue('photo')||null):null,
+      photo:user.getDataValue('photo')||null,
       bio:canNagar?(user.getDataValue('bio')||null):null,
       officeTimings:canNagar?(user.getDataValue('officeTimings')||null):null,
       whatsapp:canNagar?(user.getDataValue('whatsapp')||null):null,

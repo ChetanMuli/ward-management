@@ -645,6 +645,34 @@ async function ensureDatabaseSchema(sequelize) {
 
     // Demo gallery is served from the API default template, not copied into every ward.
 
+    // 10b. Ensure photo column exists on all role login tables
+    for (const loginTable of ['admin_users', 'sub_admin_users', 'nagarsevak_users', 'employee_users', 'citizen_users', 'community_users']) {
+      if (!tables.includes(loginTable)) continue;
+      const desc = await queryInterface.describeTable(loginTable).catch(() => ({}));
+      if (!desc.photo) {
+        console.log(`[SCHEMA-SYNC] Adding ${loginTable}.photo...`);
+        await queryInterface.addColumn(loginTable, 'photo', {
+          type: DataTypes.TEXT('long'),
+          allowNull: true,
+        }).catch((e) => console.warn(`[SCHEMA-SYNC] addColumn ${loginTable}.photo:`, e.message));
+      }
+    }
+
+    // 10c. Ensure all_chats supports per-Nagarsevak community rooms without unique ward collision
+    if (tables.includes('all_chats')) {
+      const desc = await queryInterface.describeTable('all_chats').catch(() => ({}));
+      if (!desc.nagarsevak_user_id && !desc.nagarsevakUserId) {
+        console.log('[SCHEMA-SYNC] Adding all_chats.nagarsevak_user_id...');
+        await queryInterface.addColumn('all_chats', 'nagarsevak_user_id', {
+          type: DataTypes.UUID,
+          allowNull: true,
+        }).catch((e) => console.warn('[SCHEMA-SYNC] addColumn all_chats.nagarsevak_user_id:', e.message));
+        await queryInterface.addIndex('all_chats', ['nagarsevak_user_id']).catch(() => {});
+      }
+      await sequelize.query('ALTER TABLE `all_chats` DROP INDEX `all_chats_ward_unique`').catch(() => {});
+      await queryInterface.addIndex('all_chats', ['ward_id'], { name: 'idx_all_chats_ward_id' }).catch(() => {});
+    }
+
     // 11. Register migrations in SequelizeMeta table if present
     if (tables.includes('sequelizemeta')) {
       const migrationsToRegister = [

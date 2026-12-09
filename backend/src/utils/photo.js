@@ -3,7 +3,10 @@ const ApiError = require('./ApiError');
 function sanitisePhoto(value) {
   if (value === undefined) return undefined;
   if (value === null || value === '') return null;
-  const photo = String(value);
+  const photo = String(value).trim();
+  if (/^\/(?:api\/)?uploads\/portal\/[a-z0-9._-]+$/i.test(photo)) {
+    return photo.startsWith('/uploads/') ? `/api${photo}` : photo;
+  }
   if (!/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(photo)) {
     throw new ApiError(400, 'Photo must be a JPEG, PNG or WebP image');
   }

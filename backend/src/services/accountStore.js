@@ -87,6 +87,9 @@ function payloadFromUser(user, roleName, isCreate = false) {
   };
   const passwordHash = user.getDataValue('passwordHash') || user._loginPasswordHash || null;
   if (passwordHash) payload.passwordHash = passwordHash;
+  if (isCreate || user.getDataValue('photo') !== undefined || user._loginPhoto !== undefined) {
+    payload.photo = user.getDataValue('photo') !== undefined ? (user.getDataValue('photo') || null) : (user._loginPhoto || null);
+  }
   const permissions = user.getDataValue('permissions');
   const wardIds = user.getDataValue('wardIds');
   if (roleName === 'SUB_MASTER_ADMIN') {
@@ -98,9 +101,6 @@ function payloadFromUser(user, roleName, isCreate = false) {
     if (isCreate || user.getDataValue('wardSeat') !== undefined) payload.wardSeat = user.getDataValue('wardSeat') || null;
     if (isCreate || user.getDataValue('partyName') !== undefined) payload.partyName = user.getDataValue('partyName') || null;
     if (isCreate || user.getDataValue('officialAddress') !== undefined) payload.officialAddress = user.getDataValue('officialAddress') || null;
-    if (isCreate || user.getDataValue('photo') !== undefined || user._loginPhoto !== undefined) {
-      payload.photo = user.getDataValue('photo') !== undefined ? (user.getDataValue('photo') || null) : (user._loginPhoto || null);
-    }
     if (isCreate || user.getDataValue('bio') !== undefined) payload.bio = user.getDataValue('bio') || null;
     if (isCreate || user.getDataValue('officeTimings') !== undefined) payload.officeTimings = user.getDataValue('officeTimings') || null;
     if (isCreate || user.getDataValue('whatsapp') !== undefined) payload.whatsapp = user.getDataValue('whatsapp') || null;

@@ -251,7 +251,7 @@ function GroupPage() {
   const canViewCitizenMobile = master || sub || councillor || isEmp;
   const canViewResidentDetails = canViewCitizenMobile;
   const { wards, selectedWardId: scopedWardId, canSelect } = useWardFilter();
-  const canCreate = can('CREATE_CHAT_GROUP', user) || master;
+  const canCreate = !isEmp && (can('CREATE_CHAT_GROUP', user) || master);
   
   const [language, setLanguage] = useState(() => localStorage.getItem('ward_language') || 'en');
   useEffect(() => {
@@ -284,6 +284,19 @@ function GroupPage() {
   const [selectedResidentId, setSelectedResidentId] = useState(null);
   const [selectedResidentName, setSelectedResidentName] = useState('');
   const [lightboxImage, setLightboxImage] = useState(null);
+  const [directThreads, setDirectThreads] = useState([]);
+  const [replyCitizen, setReplyCitizen] = useState(null);
+  const [isMobile, setIsMobile] = useState(() => (typeof window !== 'undefined' ? window.innerWidth <= 800 : false));
+  const handledQueryGroupRef = useRef('');
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(max-width:800px)');
+    const sync = () => setIsMobile(mq.matches);
+    sync();
+    mq.addEventListener?.('change', sync);
+    return () => mq.removeEventListener?.('change', sync);
+  }, []);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -332,11 +345,15 @@ function GroupPage() {
   };
 
   useEffect(() => {
-    const next = citizen || councillor || isEmp 
-      ? (user?.wardId || user?.ward?.id || '') 
-      : (scopedWardId || (!canSelect ? (user?.wardId || user?.ward?.id || '') : ''));
-    if (next && String(next) !== String(wardId)) setWardId(String(next));
-  }, [scopedWardId, canSelect, citizen, councillor, isEmp, user?.wardId, user?.ward?.id, wardId]);
+    if (citizen || councillor || isEmp || !canSelect) {
+      const fixedWard = user?.wardId || user?.ward?.id || '';
+      if (fixedWard && String(fixedWard) !== String(wardId)) setWardId(String(fixedWard));
+      return;
+    }
+    if (!wardId && scopedWardId) {
+      setWardId(String(scopedWardId));
+    }
+  }, [scopedWardId, canSelect, citizen, councillor, isEmp, user?.wardId, user?.ward?.id]);
 
   useEffect(() => {
     try { sessionStorage.setItem('ward_groups_filters', JSON.stringify({ wardId, nagarsevakId, groupId, search })); } catch {}
@@ -380,32 +397,32 @@ function GroupPage() {
   const accessibleGroups = useMemo(() => {
     if (!wardId) return [];
     const base = (groups || []).filter(g => String(g.wardId) === String(wardId));
+    const q = search.trim().toLowerCase();
     return base.filter(g => {
+      let visibleForRole = true;
       if (citizen) {
         if (isAllChat(g)) {
-          if (activePanelId && g.nagarsevakUserId && String(g.nagarsevakUserId) !== String(activePanelId)) return false;
-          return true;
+          visibleForRole = !activePanelId || !g.nagarsevakUserId || String(g.nagarsevakUserId) === String(activePanelId);
+        } else if (g.type === 'NAGARSEVAK') {
+          visibleForRole = !activePanelId || String(g.nagarsevakUserId || g.nagarsevak?.id || '') === String(activePanelId);
+        } else {
+          visibleForRole = false;
         }
-        if (g.type === 'NAGARSEVAK') {
-          if (!activePanelId) return true;
-          return String(g.nagarsevakUserId || g.nagarsevak?.id || '') === String(activePanelId);
-        }
-        return false;
-      }
-      if (isEmp) {
+      } else if (isEmp) {
         if (user?.employeeProfile?.managerUserId) {
           const mgr = String(user.employeeProfile.managerUserId);
-          if (g.nagarsevakUserId && String(g.nagarsevakUserId) !== mgr) return false;
+          if (g.nagarsevakUserId && String(g.nagarsevakUserId) !== mgr) visibleForRole = false;
         }
-        return isAllChat(g) || g.type === 'NAGARSEVAK';
+        visibleForRole = visibleForRole && (isAllChat(g) || g.type === 'NAGARSEVAK' || g.type === 'CUSTOM');
+      } else if (councillor) {
+        if (g.nagarsevakUserId && String(g.nagarsevakUserId) !== String(user?.id)) visibleForRole = false;
+        visibleForRole = visibleForRole && (isAllChat(g) || g.type === 'NAGARSEVAK' || g.type === 'CUSTOM');
       }
-      if (councillor) {
-        if (g.nagarsevakUserId && String(g.nagarsevakUserId) !== String(user?.id)) return false;
-        return isAllChat(g) || g.type === 'NAGARSEVAK';
-      }
-      if (!search.trim()) return true;
-      const q = search.trim().toLowerCase();
-      return [g.name, g.ward?.wardNumber, g.ward?.name, g.nagarsevak?.name].filter(Boolean).some(v => String(v).toLowerCase().includes(q));
+      if (!visibleForRole) return false;
+      if (!q) return true;
+      return [groupTitle(g), g.name, g.ward?.wardNumber, g.ward?.name, g.nagarsevak?.name]
+        .filter(Boolean)
+        .some(v => String(v).toLowerCase().includes(q));
     }).sort((a, b) => {
       const rank = g => isAllChat(g) ? 0 : g.type === 'NAGARSEVAK' ? 1 : 2;
       return rank(a) - rank(b) || groupTitle(a).localeCompare(groupTitle(b));
@@ -423,22 +440,14 @@ function GroupPage() {
 
   const filteredGroups = useMemo(() => {
     return accessibleGroups.filter(g => {
-      if (citizen) {
-        if (isAllChat(g)) return true;
-        if (g.type === 'NAGARSEVAK') {
-          if (!activePanelId) return true;
-          return String(g.nagarsevakUserId || g.nagarsevak?.id || '') === String(activePanelId);
-        }
-        return false;
-      }
+      if (citizen) return true;
       if (isEmp) return true;
       if (councillor && g.type === 'NAGARSEVAK' && String(g.nagarsevakUserId) !== String(user?.id)) return false;
-      if (councillor && g.type === 'CUSTOM') return false;
       if (nagarsevakId && !(g.type === 'NAGARSEVAK' && String(g.nagarsevakUserId) === String(nagarsevakId))) return false;
       if (groupId && String(g.id) !== String(groupId)) return false;
       return true;
     });
-  }, [accessibleGroups, nagarsevakId, groupId, citizen, isEmp, councillor, user?.id, activePanelId]);
+  }, [accessibleGroups, nagarsevakId, groupId, citizen, isEmp, councillor, user?.id]);
 
   const displayedGroups = filteredGroups;
 
@@ -463,40 +472,68 @@ function GroupPage() {
   useEffect(() => {
     if (!displayedGroups.length) { setActive(null); return; }
     const requested = searchParams.get('group');
-    if (requested) {
+    if (requested && handledQueryGroupRef.current !== requested) {
       const requestedGroup = displayedGroups.find(g => String(g.id) === String(requested));
-      if (requestedGroup) { setActive(requestedGroup); setChatOpen(true); return; }
+      if (requestedGroup) {
+        handledQueryGroupRef.current = requested;
+        setActive(requestedGroup);
+        setChatOpen(true);
+        return;
+      }
     }
     setActive(a => {
       if (a && displayedGroups.some(g => g.id === a.id)) return displayedGroups.find(g => g.id === a.id);
-      if (typeof window !== 'undefined' && window.matchMedia('(max-width:800px)').matches) return null;
+      if (isMobile) return null;
       return displayedGroups[0];
     });
-  }, [displayedGroups, searchParams]);
+  }, [displayedGroups, searchParams, isMobile]);
+
+  useEffect(() => {
+    setReplyCitizen(null);
+    setDirectThreads([]);
+  }, [active?.id]);
 
   useEffect(() => {
     if (!active) { setMessages([]); return; }
     setPendingAttachment(null);
     let live = true;
     pendingHiddenIds.current = new Set();
-    const load = () => api.chatMessages(active.id, { limit: 100 })
-      .then(r => {
-        if (!live) return;
-        const hidden = pendingHiddenIds.current;
-        const rows = r.data || [];
-        setMessages(hidden.size ? rows.filter((m) => !hidden.has(String(m.id))) : rows);
-      })
-      .catch(e => { if (live) setError(e.message); });
+    const msgParams = { limit: 100 };
+    if (!citizen && active.type === 'NAGARSEVAK' && replyCitizen?.id) {
+      msgParams.citizenId = replyCitizen.id;
+    }
+    const load = () => {
+      api.chatMessages(active.id, msgParams)
+        .then(r => {
+          if (!live) return;
+          const hidden = pendingHiddenIds.current;
+          const rows = r.data || [];
+          const visible = hidden.size ? rows.filter((m) => !hidden.has(String(m.id))) : rows;
+          setMessages(visible);
+          if (!isMobile || chatOpen) {
+            setGroups(prev => (prev || []).map(x => x.id === active.id ? { ...x, unreadCount: 0 } : x));
+            api.markChatRead(active.id)
+              .then(() => window.dispatchEvent(new CustomEvent('ward:chat-refresh')))
+              .catch(() => {});
+          }
+        })
+        .catch(e => { if (live) setError(e.message); });
+      if (!citizen && active.type === 'NAGARSEVAK' && (active.nagarsevakUserId || wardId)) {
+        api.chatDirectConversations({
+          ...(active.nagarsevakUserId ? { nagarsevakUserId: active.nagarsevakUserId } : {}),
+          ...(active.wardId || wardId ? { wardId: active.wardId || wardId } : {}),
+        }).then(res => {
+          if (live) setDirectThreads(res.data || []);
+        }).catch(() => {});
+      }
+    };
     load();
-    api.markChatRead(active.id)
-      .then(() => window.dispatchEvent(new CustomEvent('ward:chat-refresh')))
-      .catch(() => {});
     const t = setInterval(() => {
       if (document.visibilityState === 'hidden') return;
       load();
     }, 8000);
     return () => { live = false; clearInterval(t); };
-  }, [active?.id]);
+  }, [active?.id, replyCitizen?.id, isMobile, chatOpen, citizen]);
 
   useEffect(() => {
     // When active chat changes, immediately scroll to bottom
@@ -548,23 +585,39 @@ function GroupPage() {
   async function send() {
     if (!active || (!compose.trim() && !pendingAttachment)) return;
     setBusy(true); setError('');
+    const targetRecipientId = (!citizen && active.type === 'NAGARSEVAK' && replyCitizen?.id) ? replyCitizen.id : undefined;
     try {
+      let latestMsg = null;
       if (pendingAttachment) {
-        await api.sendChatMessage(active.id, {
+        const resAtt = await api.sendChatMessage(active.id, {
           messageType: pendingAttachment.type,
           content: pendingAttachment.name || (pendingAttachment.type === 'PDF' ? 'Document.pdf' : ''),
           imageMime: pendingAttachment.mime,
-          imageData: pendingAttachment.data
+          imageData: pendingAttachment.data,
+          ...(targetRecipientId ? { recipientUserId: targetRecipientId } : {}),
         });
+        latestMsg = resAtt?.data || latestMsg;
+        setPendingAttachment(null);
+        if (fileRef.current) fileRef.current.value = '';
       }
       if (compose.trim()) {
-        await api.sendChatMessage(active.id, { messageType: 'TEXT', content: compose.trim() });
+        const resTxt = await api.sendChatMessage(active.id, {
+          messageType: 'TEXT',
+          content: compose.trim(),
+          ...(targetRecipientId ? { recipientUserId: targetRecipientId } : {}),
+        });
+        latestMsg = resTxt?.data || latestMsg;
       }
       setCompose('');
-      setPendingAttachment(null);
-      if (fileRef.current) fileRef.current.value = '';
-      const r = await api.chatMessages(active.id, { limit: 100 });
+      const msgParams = { limit: 100 };
+      if (!citizen && active.type === 'NAGARSEVAK' && replyCitizen?.id) msgParams.citizenId = replyCitizen.id;
+      const r = await api.chatMessages(active.id, msgParams);
       setMessages(r.data || []);
+      if (latestMsg) {
+        setGroups(rows => (rows || []).map(x => String(x.id) === String(active.id)
+          ? { ...x, lastMessage: latestMsg, unreadCount: 0 }
+          : x));
+      }
       isNearBottomRef.current = true;
       setTimeout(() => {
         if (messagesScrollRef.current) {
@@ -572,6 +625,7 @@ function GroupPage() {
         }
       }, 50);
       await api.markChatRead(active.id).catch(() => {});
+      window.dispatchEvent(new CustomEvent('ward:chat-refresh'));
     } catch (e) {
       setError(e.message);
     } finally {
@@ -717,7 +771,7 @@ function GroupPage() {
   }, [active?.id]);
 
   useEffect(() => {
-    if (chatOpen && typeof window !== 'undefined' && window.innerWidth <= 800) {
+    if (chatOpen && isMobile) {
       document.body.classList.add('chat-modal-open');
       document.documentElement.classList.add('chat-modal-open');
       return () => {
@@ -725,7 +779,7 @@ function GroupPage() {
         document.documentElement.classList.remove('chat-modal-open');
       };
     }
-  }, [chatOpen]);
+  }, [chatOpen, isMobile]);
 
   function openGroup(g) {
     setClearModalOpen(false);
@@ -733,7 +787,7 @@ function GroupPage() {
     setSelectedResidentId(null);
     setActive(g);
     setChatOpen(true);
-    if (typeof window !== 'undefined' && window.innerWidth <= 800) {
+    if (isMobile) {
       try { window.history.pushState({ chatOpen: true }, ''); } catch {}
     }
     api.markChatRead(g.id).then(() => window.dispatchEvent(new CustomEvent('ward:chat-refresh'))).catch(() => {});
@@ -747,7 +801,7 @@ function GroupPage() {
     setClearModalOpen(false);
     setCameraModalOpen(false);
     setSelectedResidentId(null);
-    if (typeof window !== 'undefined' && window.innerWidth <= 800) {
+    if (isMobile) {
       setChatOpen(false);
       setActive(null);
       if (window.history.state?.chatOpen) {
@@ -761,7 +815,6 @@ function GroupPage() {
   const wardOptions = wards.map(w => ({ value: String(w.id), label: formatWardLabel(w) }));
   const nagOptions = nagarsevaks.map(n => ({ value: String(n.id), label: `${n.name}${n.ward ? ` · ${formatWardLabel(n.ward, '')}` : ''}` }));
   const canSend = active?.isMember && ((active.mode !== 'BROADCAST') || active.canManage || master);
-  const isMobile = typeof window !== 'undefined' && window.innerWidth <= 800;
   const isChatVisible = Boolean(active && (!isMobile || chatOpen));
 
   if (!groups) {
@@ -999,6 +1052,29 @@ function GroupPage() {
                 </div>
               </header>
 
+              {/* Direct Citizen Thread Filter Bar (Staff in Nagarsevak Helpdesk) */}
+              {!citizen && active.type === 'NAGARSEVAK' && directThreads.length > 0 && (
+                <div className="wa-thread-bar" role="tablist" aria-label={isMr ? 'नागरिक संभाषण' : 'Resident conversations'}>
+                  <button
+                    type="button"
+                    className={`wa-thread-pill ${!replyCitizen ? 'is-active' : ''}`}
+                    onClick={() => setReplyCitizen(null)}
+                  >
+                    {isMr ? `सर्व नागरिक (${directThreads.length})` : `All citizens (${directThreads.length})`}
+                  </button>
+                  {directThreads.map((t) => (
+                    <button
+                      key={t.citizenId}
+                      type="button"
+                      className={`wa-thread-pill ${String(replyCitizen?.id) === String(t.citizenId) ? 'is-active' : ''}`}
+                      onClick={() => setReplyCitizen({ id: t.citizenId, name: t.citizenName })}
+                    >
+                      {t.citizenName}
+                    </button>
+                  ))}
+                </div>
+              )}
+
               {/* WhatsApp Messages Scroll Area */}
               <div className="group-messages wa-messages" ref={messagesScrollRef} onScroll={handleMessagesScroll}>
 
@@ -1073,6 +1149,16 @@ function GroupPage() {
                                       📞 {m.sender.mobile}
                                     </a>
                                   )}
+                                  {!citizen && active.type === 'NAGARSEVAK' && isSenderCitizen && (
+                                    <button
+                                      type="button"
+                                      className="wa-direct-reply-chip"
+                                      onClick={() => setReplyCitizen({ id: m.senderUserId || m.sender?.id, name: senderName })}
+                                      title={isMr ? `${senderName} यांना खाजगी उत्तर द्या` : `Reply privately to ${senderName}`}
+                                    >
+                                      ↩ {isMr ? 'उत्तर' : 'Reply'}
+                                    </button>
+                                  )}
                                 </div>
                               </div>
                             )}
@@ -1116,8 +1202,8 @@ function GroupPage() {
                                 {formatBubbleTimestamp(m.createdAt, isMr)}
                               </small>
                               {mine && (
-                                <span className="wa-ticks" title="Sent & Delivered" aria-label="Sent & Delivered">
-                                  ✓✓
+                                <span className="wa-ticks" title={isMr ? 'पाठवले' : 'Sent'} aria-label={isMr ? 'पाठवले' : 'Sent'}>
+                                  ✓
                                 </span>
                               )}
                               <MessageMenu
@@ -1143,6 +1229,16 @@ function GroupPage() {
               {/* WhatsApp Composer Bar */}
               {canSend && (
                 <div className="group-composer wa-composer">
+                  {!citizen && active.type === 'NAGARSEVAK' && replyCitizen && (
+                    <div className="wa-reply-banner">
+                      <span>
+                        🔒 {isMr ? `${replyCitizen.name} यांना खाजगी उत्तर देत आहात` : `Replying privately to ${replyCitizen.name}`}
+                      </span>
+                      <button type="button" className="wa-reply-clear" onClick={() => setReplyCitizen(null)} aria-label="Clear private reply">
+                        ✕
+                      </button>
+                    </div>
+                  )}
                   {/* Pending Attachment Preview */}
                   {pendingAttachment && (
                     <div className="wa-pending-attachment">
@@ -1808,31 +1904,33 @@ function LiveCameraModal({ isOpen, onClose, onCapture, isMr }) {
         </div>
 
         {/* Bottom Shutter / Action Bar */}
-        <div className="wa-camera-bottom-bar">
-          {capturedDataUrl ? (
-            <div className="wa-camera-preview-actions">
-              <button type="button" className="wa-cam-retake-btn" onClick={retakePhoto}>
-                ↻ {isMr ? 'पुन्हा काढा' : 'Retake'}
-              </button>
-              <button type="button" className="wa-cam-send-btn" onClick={confirmSend}>
-                ✓ {isMr ? 'फोटो पाठवा' : 'Send Photo'}
-              </button>
-            </div>
-          ) : hasCamera && !cameraError ? (
-            <div className="wa-camera-shutter-container">
-              <button 
-                type="button" 
-                className="wa-camera-shutter" 
-                onClick={snapPhoto}
-                disabled={loading}
-                aria-label={isMr ? 'फोटो काढा' : 'Take Photo'}
-                title={isMr ? 'फोटो काढा' : 'Take Photo'}
-              >
-                <div className="wa-camera-shutter-inner" />
-              </button>
-            </div>
-          ) : null}
-        </div>
+        {(capturedDataUrl || (hasCamera && !cameraError)) ? (
+          <div className="wa-camera-bottom-bar">
+            {capturedDataUrl ? (
+              <div className="wa-camera-preview-actions">
+                <button type="button" className="wa-cam-retake-btn" onClick={retakePhoto}>
+                  ↻ {isMr ? 'पुन्हा काढा' : 'Retake'}
+                </button>
+                <button type="button" className="wa-cam-send-btn" disabled={!capturedBlob} onClick={confirmSend}>
+                  ✓ {capturedBlob ? (isMr ? 'फोटो पाठवा' : 'Send Photo') : (isMr ? 'तयार होत आहे…' : 'Preparing…')}
+                </button>
+              </div>
+            ) : (
+              <div className="wa-camera-shutter-container">
+                <button 
+                  type="button" 
+                  className="wa-camera-shutter" 
+                  onClick={snapPhoto}
+                  disabled={loading}
+                  aria-label={isMr ? 'फोटो काढा' : 'Take Photo'}
+                  title={isMr ? 'फोटो काढा' : 'Take Photo'}
+                >
+                  <div className="wa-camera-shutter-inner" />
+                </button>
+              </div>
+            )}
+          </div>
+        ) : null}
       </div>
     </div>
   );

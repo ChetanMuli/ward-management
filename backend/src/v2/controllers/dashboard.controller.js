@@ -1,6 +1,7 @@
 const { Op, QueryTypes } = require('sequelize');
 const sequelize = require('../../config/database');
 const { House, Family, Person, PersonBirthday, VoterProfile, Complaint, Area, Ward, User, Role, Employee, Apartment, Hospital, Shop } = require('../../models');
+const { EmployeeUser } = require('../../models/roleLogins.model');
 const { success } = require('../../utils/apiResponse');
 const asyncHandler = require('../../utils/asyncHandler');
 const { loadTodayWardEvents } = require('../../services/wardDay.service');
@@ -276,10 +277,14 @@ const summary = asyncHandler(async (req, res) => {
       include: [{ model: User, as: 'User', attributes: ['id', 'name', 'mobile', 'email'] }],
       order: [['createdAt', 'DESC']]
     });
+    const empIds = rawEmps.map(e => e.User?.id || e.userId).filter(Boolean);
+    const empLogins = empIds.length ? await EmployeeUser.findAll({ where: { id: empIds }, attributes: ['id', 'photo'] }).catch(() => []) : [];
+    const empPhotoById = new Map(empLogins.map(x => [String(x.id), x.photo || null]));
     myEmployees = rawEmps.map(e => ({
       id: e.id,
       name: e.User?.name || 'Employee',
       mobile: e.User?.mobile || '',
+      photo: empPhotoById.get(String(e.User?.id || e.userId)) || null,
       designation: e.designation || 'Field Employee',
       assignedAreaIds: e.assignedAreaIds || []
     }));

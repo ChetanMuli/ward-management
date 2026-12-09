@@ -81,7 +81,7 @@ const authenticateV2 = asyncHandler(async (req, res, next) => {
     ward: user.ward || (employee?.ward || null),
     employeeProfile: employee || null,
     permissions,
-    photo: roleName === 'NAGARSEVAK' ? (user.getDataValue('photo') || null) : null,
+    photo: user.getDataValue('photo') || null,
     wardSeat: roleName === 'NAGARSEVAK' ? (user.getDataValue('wardSeat') || null) : null,
     partyName: roleName === 'NAGARSEVAK' ? (user.getDataValue('partyName') || null) : null,
     nagarsevak: nagarsevakProfile,

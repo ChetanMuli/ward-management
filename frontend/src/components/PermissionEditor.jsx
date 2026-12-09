@@ -93,8 +93,8 @@ export const PERMISSION_MODULES = [
     items: [
       { id: 'VIEW_CHAT', label: 'View Chat & Channels', desc: 'Access ward all-chat and community messaging channels', scope: 'READ' },
       { id: 'SEND_CHAT', label: 'Send Messages & Files', desc: 'Send text messages, photos, videos, and PDFs in chat', scope: 'WRITE' },
-      { id: 'CREATE_CHAT_GROUP', label: 'Create Chat Groups', desc: 'Start new ward community, staff, or broadcast groups', scope: 'WRITE' },
-      { id: 'MANAGE_CHAT_GROUP', label: 'Manage Groups', desc: 'Add/remove group members and configure group settings', scope: 'ADMIN' },
+      { id: 'CREATE_CHAT_GROUP', label: 'Create Chat Groups', desc: 'Start new ward community, staff, or broadcast groups', scope: 'WRITE', adminOnly: true },
+      { id: 'MANAGE_CHAT_GROUP', label: 'Manage Groups', desc: 'Add/remove group members and configure group settings', scope: 'ADMIN', adminOnly: true },
     ],
   },
   {

@@ -228,7 +228,9 @@ function expireSessionHard(){
 }
 function AdminEntry(){const u=getUser(); if(!u) return <Login mode="admin"/>; if(String(u.role||'').toUpperCase()==='CITIZEN') return <Navigate to="/" replace/>; return <Navigate to="/dashboard" replace/>}
 function CitizenShell({children}){
- const navigate=useNavigate(),location=useLocation(),user=getUser();
+ const navigate=useNavigate(),location=useLocation();
+ const [userVersion,setUserVersion]=useState(0);
+ const user=useMemo(()=>getUser(),[userVersion,location.pathname]);
  const [menu,setMenu]=useState(false),[mobileNav,setMobileNav]=useState(false),[notifications,setNotifications]=useState([]),[language,setLanguage]=useState(()=>localStorage.getItem('ward_language')||'en'),[accountOpen,setAccountOpen]=useState(false),[welcome,setWelcome]=useState(false),[showNotifications,setShowNotifications]=useState(false),[noteToast,setNoteToast]=useState(null);
  const receivedNotifications=useMemo(()=>(notifications||[]).filter(n=>n.direction!=='SENT'&&n.type!=='CHAT_MESSAGE'&&String(n.senderUserId||'')!==String(user?.id||'')),[notifications,user?.id]);
  const unread=useMemo(()=>receivedNotifications.filter(n=>!n.isRead).length,[receivedNotifications]);
@@ -282,7 +284,8 @@ function CitizenShell({children}){
   let live=true;
   const loadChat=()=>{
    if(document.visibilityState==='hidden')return;
-   api.chatGroups({summary:1}).then(r=>{
+   const activePanel=getSavedPanelId(user?.wardId);
+   api.chatGroups({summary:1,...(activePanel?{nagarsevakUserId:activePanel}:{})}).then(r=>{
     if(!live)return;
     setChatUnread((r.data||[]).reduce((n,g)=>n+Number(g.unreadCount||0),0));
    }).catch(()=>{});
@@ -293,9 +296,30 @@ function CitizenShell({children}){
   const onVis=()=>{if(document.visibilityState==='visible')loadChat();};
   window.addEventListener('focus',onFocus);
   window.addEventListener('ward:chat-refresh',onFocus);
+  window.addEventListener('ward:portal-updated',onFocus);
   document.addEventListener('visibilitychange',onVis);
-  return()=>{live=false;clearInterval(t);window.removeEventListener('focus',onFocus);window.removeEventListener('ward:chat-refresh',onFocus);document.removeEventListener('visibilitychange',onVis)};
- },[location.pathname]);
+  return()=>{live=false;clearInterval(t);window.removeEventListener('focus',onFocus);window.removeEventListener('ward:chat-refresh',onFocus);window.removeEventListener('ward:portal-updated',onFocus);document.removeEventListener('visibilitychange',onVis)};
+ },[location.pathname,user?.wardId]);
+ useEffect(()=>{
+  let live=true;
+  const syncUser=()=>{
+   api.me().then(r=>{
+    if(!live)return;
+    const next=r?.data?.user;
+    const cur=getUser();
+    if(!next||!cur)return;
+    const updated={...cur,...next,role:next.roleName||next.role||cur.role,roleName:next.roleName||cur.roleName||cur.role};
+    localStorage.setItem('ward_user',JSON.stringify(updated));
+    if(cur.photo!==next.photo||cur.name!==next.name||cur.email!==next.email||cur.mobile!==next.mobile){
+     setUserVersion(v=>v+1);
+    }
+   }).catch(()=>{});
+  };
+  syncUser();
+  const onUserUpdated=()=>setUserVersion(v=>v+1);
+  window.addEventListener('ward:user-updated',onUserUpdated);
+  return()=>{live=false;window.removeEventListener('ward:user-updated',onUserUpdated)};
+ },[]);
  useEffect(()=>{if(!noteToast)return;const t=setTimeout(()=>setNoteToast(null),5000);return()=>clearTimeout(t)},[noteToast]);
  useEffect(()=>{
   const handler=e=>{
@@ -544,12 +568,11 @@ function CitizenShell({children}){
       window.dispatchEvent(new CustomEvent('ward:portal-updated'));
     }}
   />
-  <footer className="user-footer"><span>© {new Date().getFullYear()} KairoEdge Technologies PVT LTD</span><span>Secure registered ward account</span></footer>{accountOpen&&<Modal wide className="profile-modal" title={language==='mr'?'माझे प्रोफाइल':'My profile'} subtitle={language==='mr'?'संपर्क माहिती आणि पासवर्ड अद्ययावत करा':'Update your contact details and password'} onClose={()=>setAccountOpen(false)}><ProfileEditor user={user} role="CITIZEN" onClose={()=>setAccountOpen(false)} onSaved={()=>window.location.reload()}/></Modal>}
+  <footer className="user-footer"><span>© {new Date().getFullYear()} KairoEdge Technologies PVT LTD</span><span>Secure registered ward account</span></footer>{accountOpen&&<Modal wide className="profile-modal" title={language==='mr'?'माझे प्रोफाइल':'My profile'} subtitle={language==='mr'?'तुमचा फोटो, संपर्क माहिती आणि पासवर्ड अद्ययावत करा':'Update your photo, contact details and password'} onClose={()=>setAccountOpen(false)}><ProfileEditor user={user} role="CITIZEN" onClose={()=>setAccountOpen(false)} onSaved={(u)=>{const latest={...(getUser()||{}),...u};localStorage.setItem('ward_user',JSON.stringify(latest));setUserVersion(v=>v+1);setAccountOpen(false);window.dispatchEvent(new CustomEvent('ward:user-updated'));window.dispatchEvent(new CustomEvent('ward:toast',{detail:{type:'success',message:language==='mr'?'प्रोफाइल यशस्वीरित्या अद्ययावत केले':'Profile updated successfully'}}));}}/></Modal>}
  </div>;
 }
 
 function ProfileEditor({user,role,onClose,onSaved}){
- const isNagar=String(role||user?.role||'').toUpperCase()==='NAGARSEVAK';
  const [form,setForm]=useState({name:String(user?.name||'').trim(),email:String(user?.email||'').trim(),mobile:String(user?.mobile||'').replace(/\D/g,'').slice(0,10),currentPassword:'',password:'',confirmPassword:'',photo:user?.photo||''});
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
  useEffect(()=>{
@@ -557,12 +580,11 @@ function ProfileEditor({user,role,onClose,onSaved}){
    const next=r?.data?.user||{};
    setForm(f=>({...f,photo:f.photo||next.photo||'',name:f.name||next.name||'',email:f.email||next.email||'',mobile:f.mobile||String(next.mobile||'').replace(/\D/g,'').slice(0,10)}));
   }).catch(()=>{});
- },[isNagar]);
+ },[]);
  async function save(e){
   e.preventDefault();setBusy(true);setError('');
   try{
-   const payload={name:form.name.trim(),email:form.email.trim(),mobile:form.mobile.trim()};
-   if(isNagar) payload.photo=form.photo||null;
+   const payload={name:form.name.trim(),email:form.email.trim(),mobile:form.mobile.trim(),photo:form.photo||null};
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)) throw new Error('Please enter a valid email address.');
    if(form.password){
     if(!form.currentPassword) throw new Error('Please enter your current password.');
@@ -586,14 +608,23 @@ function ProfileEditor({user,role,onClose,onSaved}){
    {error&&<div className="error-inline">{error}</div>}
    <form className="profile-edit-form" onSubmit={save}>
     <section className="profile-id-card">
-     <FaceAvatar name={form.name||user?.name} photo={form.photo||user?.photo} className="profile-hero-face"/>
+     <FaceAvatar name={form.name||user?.name} photo={form.photo} className="profile-hero-face"/>
      <div className="profile-hero-copy">
       <strong>{form.name||user?.name||(isMr?'तुमचे प्रोफाइल':'Your profile')}</strong>
-      <span className="profile-role-pill">{roleLabel}</span>
+      <div className="profile-hero-pills">
+       <span className="profile-role-pill">{roleLabel}</span>
+       {wardText ? <span className="profile-ward-pill">{wardText}</span> : null}
+      </div>
       <small>{form.email||user?.email||'—'}</small>
      </div>
     </section>
-    {isNagar&&<section className="profile-card"><CirclePhotoField label={isMr?'प्रोफाइल फोटो':'Profile photo'} name={form.name||user?.name} value={form.photo} onChange={v=>setForm({...form,photo:v})}/></section>}
+    <section className="profile-card">
+     <header className="profile-card-head">
+      <span>{isMr?'प्रोफाइल फोटो':'Profile photo'}</span>
+      <p>{isMr?'तुमच्या प्रोफाइल आणि डॅशबोर्डवर दिसणारा फोटो जोडा किंवा बदला.':'Add, change, or remove the photo shown on your account and header.'}</p>
+     </header>
+     <CirclePhotoField label="" name={form.name||user?.name} value={form.photo} onChange={v=>setForm(f=>({...f,photo:v}))}/>
+    </section>
     <section className="profile-card">
      <header className="profile-card-head">
       <span>{isMr?'वैयक्तिक माहिती':'Personal details'}</span>
@@ -736,7 +767,7 @@ function Shell({children}){
      roleName:next.roleName||next.roleName||cur.role
     };
     localStorage.setItem('ward_user',JSON.stringify(updated));
-    if(prevPerms!==nextPerms||cur.name!==next.name||cur.role!==(next.roleName||next.role)){
+    if(prevPerms!==nextPerms||cur.name!==next.name||cur.photo!==next.photo||cur.email!==next.email||cur.mobile!==next.mobile||cur.role!==(next.roleName||next.role)){
      setUserVersion(v=>v+1);
     }
    }).catch(()=>{});
@@ -785,7 +816,8 @@ function Shell({children}){
   let live=true;
   const loadChat=()=>{
    if(document.visibilityState==='hidden')return;
-   api.chatGroups({summary:1}).then(r=>{
+   const activePanel=getSavedPanelId(user?.wardId);
+   api.chatGroups({summary:1,...(activePanel?{nagarsevakUserId:activePanel}:{})}).then(r=>{
     if(!live)return;
     setChatUnread((r.data||[]).reduce((n,g)=>n+Number(g.unreadCount||0),0));
    }).catch(()=>{});
@@ -796,9 +828,30 @@ function Shell({children}){
   const onVis=()=>{if(document.visibilityState==='visible')loadChat();};
   window.addEventListener('focus',onFocus);
   window.addEventListener('ward:chat-refresh',onFocus);
+  window.addEventListener('ward:portal-updated',onFocus);
   document.addEventListener('visibilitychange',onVis);
-  return()=>{live=false;clearInterval(t);window.removeEventListener('focus',onFocus);window.removeEventListener('ward:chat-refresh',onFocus);document.removeEventListener('visibilitychange',onVis)};
- },[location.pathname]);
+  return()=>{live=false;clearInterval(t);window.removeEventListener('focus',onFocus);window.removeEventListener('ward:chat-refresh',onFocus);window.removeEventListener('ward:portal-updated',onFocus);document.removeEventListener('visibilitychange',onVis)};
+ },[location.pathname,user?.wardId]);
+ useEffect(()=>{
+  let live=true;
+  const syncUser=()=>{
+   api.me().then(r=>{
+    if(!live)return;
+    const next=r?.data?.user;
+    const cur=getUser();
+    if(!next||!cur)return;
+    const updated={...cur,...next,role:next.roleName||next.role||cur.role,roleName:next.roleName||cur.roleName||cur.role};
+    localStorage.setItem('ward_user',JSON.stringify(updated));
+    if(cur.photo!==next.photo||cur.name!==next.name||cur.email!==next.email||cur.mobile!==next.mobile){
+     setUserVersion(v=>v+1);
+    }
+   }).catch(()=>{});
+  };
+  syncUser();
+  const onUserUpdated=()=>setUserVersion(v=>v+1);
+  window.addEventListener('ward:user-updated',onUserUpdated);
+  return()=>{live=false;window.removeEventListener('ward:user-updated',onUserUpdated)};
+ },[]);
  useEffect(()=>{
   const handler=e=>setToast(e.detail||null);
   window.addEventListener('ward:toast',handler);
@@ -860,7 +913,7 @@ function Shell({children}){
  const pretty=prettyRole(user);
  const chipName=String(user?.name||'').trim()||pretty;
  const chipRole=chipName.toLowerCase()===String(pretty||'').trim().toLowerCase()?'':pretty;
-  return <div className={`app-shell ${isNagarsevak(user) ? 'is-nagarsevak-shell' : ''} ${isEmployee(user) ? 'is-employee-shell' : ''}`}><a className="skip-link" href="#main-content">Skip to content</a><aside className={`sidebar ${open?'open':''}`}><div className="brand"><div className="brand-header-left"><div className="brand-mark notranslate" translate="no"><BrandIcon size={32} variant="light" /></div><div><strong className="notranslate" translate="no">WardSetu</strong><span>Municipal workspace</span></div></div><button type="button" className="sidebar-close-btn" onClick={()=>setOpen(false)} aria-label="Close menu">✕</button></div><nav ref={navRef} aria-label="Main">{visibleSections.map(section=><div className="nav-section" key={section.id}><div className="nav-section-label">{language==='mr'?section.mr:section.en}</div>{section.items.map(([to,label,icon,key])=><AdminNavItem key={key} to={to} label={label} icon={icon} itemKey={key} language={language} user={user} updatesOpen={updatesOpen} setUpdatesOpen={setUpdatesOpen} navRef={navRef} sidebarScrollKey={sidebarScrollKey} sidebarGo={sidebarGo} chatUnread={chatUnread}/>)}</div>)}</nav><div className="sidebar-footer"><button className="logout-btn" onClick={logout}>{language==='mr'?'साइन आउट':'Sign out'}</button></div></aside>{open&&<button className="scrim" onClick={()=>setOpen(false)}/>}<main className="main"><header className="topbar"><div className="admin-mobile-brand notranslate" translate="no" aria-hidden="true"><BrandIcon size={26} variant="light" /></div><button className="menu-btn" onClick={()=>setOpen(v=>!v)}>☰</button><div className="topbar-context"><div className="topbar-title">{pageTitle(location.pathname, user, language)}</div></div><div className="topbar-actions"><button type="button" className="language-btn notranslate" translate="no" onClick={()=>switchLanguage(language==='en'?'mr':'en')} title="Change language">{language==='en'?'मराठी':'English'}</button><div className="notification-wrap"><button className="notification-btn" onClick={()=>setShowNotifications(v=>!v)} aria-label="Notifications" title="Notifications"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{display:'inline-block',verticalAlign:'middle'}}><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></svg>{receivedNotifications.filter(n=>!n.isRead).length>0&&<span className="notification-count">{receivedNotifications.filter(n=>!n.isRead).length}</span>}</button>{showNotifications&&<><button type="button" className="notification-scrim" onClick={()=>setShowNotifications(false)} aria-label="Close notifications"/><div className="notification-popover"><div className="notification-popover-head"><strong>{language==='mr'?'सूचना':'Notifications'}</strong>{notifications.length>0&&<div className="card-actions">{notifications.some(n=>!n.isRead)&&<button type="button" className="small-btn" onClick={async()=>{await api.markAllNotificationsRead();setNotifications(x=>x.map(a=>a.direction==='SENT'?a:{...a,isRead:true}))}}>{language==='mr'?'सर्व वाचले':'Mark all read'}</button>}<button type="button" className="small-btn danger" onClick={async()=>{if(!window.confirm(language==='mr'?'सर्व सूचना साफ करायच्या आहेत का?':'Clear all notifications?'))return;await api.clearNotifications();setNotifications([])}}>{language==='mr'?'साफ करा':'Clear'}</button></div>}</div>{!notifications.length?<div className="muted notification-empty">{language==='mr'?'कोणत्याही सूचना नाहीत':'No notifications'}</div>:notifications.map(n=><button key={n.id} className={`notification-item ${n.isRead?'read':''} ${/SCHEDULE/.test(n.type)?'notification-item-schedule':''}`} onClick={()=>openNotification(n)}><div className="notification-item-title-row"><strong>{n.title}</strong>{/SCHEDULE/.test(n.type)&&<span className="notification-schedule-tag">Schedule</span>}</div><span>{n.message}</span><small>From: {n.sender?.name||'System'} · {n.type?.replaceAll('_',' ')||'Notification'} · {n.createdAt?new Date(n.createdAt).toLocaleString('en-IN'):''}</small></button>)}</div></>}</div><button className="user-chip user-chip-button" onClick={()=>setShowProfile(true)} aria-label="Open profile"><FaceAvatar name={chipName} photo={user?.photo} className="user-chip-face"/><div className="user-text notranslate" translate="no"><strong>{chipName}</strong>{chipRole?<span>{chipRole}</span>:null}</div></button></div></header><div className={`content ${location.pathname.startsWith('/groups') ? 'content-chat' : ''}`} id="main-content">{children}<GlobalPagination/><footer className="app-footer"><span>© {new Date().getFullYear()} KairoEdge Technologies PVT LTD</span></footer></div>{toast&&<div className={`global-toast ${toast.type==='error'?'global-toast-error':'global-toast-success'}`} role={toast.type==='error'?'alert':'status'}><div><strong>{toast.type==='error'?'Action failed':'Success'}</strong><div>{toast.message}</div></div><button type="button" onClick={()=>setToast(null)} aria-label="Close">×</button></div>}{showProfile&&<div className="modal-backdrop" onPointerDown={()=>setShowProfile(false)}><div className="modal profile-modal" onPointerDown={e=>e.stopPropagation()}><div className="modal-header profile-modal-header"><div><h2>{language==='mr'?'माझे प्रोफाईल':'My profile'}</h2><span>{language==='mr'?'तुमचा फोटो, संपर्क माहिती आणि पासवर्ड बदला':'Update your photo, contact details and password'}</span></div><button type="button" className="icon-btn" onClick={()=>setShowProfile(false)}>×</button></div><ProfileEditor user={user} role={role} onClose={()=>setShowProfile(false)} onSaved={(u)=>{localStorage.setItem('ward_user',JSON.stringify({...user,...u}));setShowProfile(false);window.location.reload()}}/></div></div>}</main></div>
+  return <div className={`app-shell ${isNagarsevak(user) ? 'is-nagarsevak-shell' : ''} ${isEmployee(user) ? 'is-employee-shell' : ''}`}><a className="skip-link" href="#main-content">Skip to content</a><aside className={`sidebar ${open?'open':''}`}><div className="brand"><div className="brand-header-left"><div className="brand-mark notranslate" translate="no"><BrandIcon size={32} variant="light" /></div><div><strong className="notranslate" translate="no">WardSetu</strong><span>Municipal workspace</span></div></div><button type="button" className="sidebar-close-btn" onClick={()=>setOpen(false)} aria-label="Close menu">✕</button></div><nav ref={navRef} aria-label="Main">{visibleSections.map(section=><div className="nav-section" key={section.id}><div className="nav-section-label">{language==='mr'?section.mr:section.en}</div>{section.items.map(([to,label,icon,key])=><AdminNavItem key={key} to={to} label={label} icon={icon} itemKey={key} language={language} user={user} updatesOpen={updatesOpen} setUpdatesOpen={setUpdatesOpen} navRef={navRef} sidebarScrollKey={sidebarScrollKey} sidebarGo={sidebarGo} chatUnread={chatUnread}/>)}</div>)}</nav><div className="sidebar-footer"><button className="logout-btn" onClick={logout}>{language==='mr'?'साइन आउट':'Sign out'}</button></div></aside>{open&&<button className="scrim" onClick={()=>setOpen(false)}/>}<main className="main"><header className="topbar"><div className="admin-mobile-brand notranslate" translate="no" aria-hidden="true"><BrandIcon size={26} variant="light" /></div><button className="menu-btn" onClick={()=>setOpen(v=>!v)}>☰</button><div className="topbar-context"><div className="topbar-title">{pageTitle(location.pathname, user, language)}</div></div><div className="topbar-actions"><button type="button" className="language-btn notranslate" translate="no" onClick={()=>switchLanguage(language==='en'?'mr':'en')} title="Change language">{language==='en'?'मराठी':'English'}</button><div className="notification-wrap"><button className="notification-btn" onClick={()=>setShowNotifications(v=>!v)} aria-label="Notifications" title="Notifications"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{display:'inline-block',verticalAlign:'middle'}}><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></svg>{receivedNotifications.filter(n=>!n.isRead).length>0&&<span className="notification-count">{receivedNotifications.filter(n=>!n.isRead).length}</span>}</button>{showNotifications&&<><button type="button" className="notification-scrim" onClick={()=>setShowNotifications(false)} aria-label="Close notifications"/><div className="notification-popover"><div className="notification-popover-head"><strong>{language==='mr'?'सूचना':'Notifications'}</strong>{notifications.length>0&&<div className="card-actions">{notifications.some(n=>!n.isRead)&&<button type="button" className="small-btn" onClick={async()=>{await api.markAllNotificationsRead();setNotifications(x=>x.map(a=>a.direction==='SENT'?a:{...a,isRead:true}))}}>{language==='mr'?'सर्व वाचले':'Mark all read'}</button>}<button type="button" className="small-btn danger" onClick={async()=>{if(!window.confirm(language==='mr'?'सर्व सूचना साफ करायच्या आहेत का?':'Clear all notifications?'))return;await api.clearNotifications();setNotifications([])}}>{language==='mr'?'साफ करा':'Clear'}</button></div>}</div>{!notifications.length?<div className="muted notification-empty">{language==='mr'?'कोणत्याही सूचना नाहीत':'No notifications'}</div>:notifications.map(n=><button key={n.id} className={`notification-item ${n.isRead?'read':''} ${/SCHEDULE/.test(n.type)?'notification-item-schedule':''}`} onClick={()=>openNotification(n)}><div className="notification-item-title-row"><strong>{n.title}</strong>{/SCHEDULE/.test(n.type)&&<span className="notification-schedule-tag">Schedule</span>}</div><span>{n.message}</span><small>From: {n.sender?.name||'System'} · {n.type?.replaceAll('_',' ')||'Notification'} · {n.createdAt?new Date(n.createdAt).toLocaleString('en-IN'):''}</small></button>)}</div></>}</div><button className="user-chip user-chip-button" onClick={()=>setShowProfile(true)} aria-label="Open profile"><FaceAvatar name={chipName} photo={user?.photo} className="user-chip-face"/><div className="user-text notranslate" translate="no"><strong>{chipName}</strong>{chipRole?<span>{chipRole}</span>:null}</div></button></div></header><div className={`content ${location.pathname.startsWith('/groups') ? 'content-chat' : ''}`} id="main-content">{children}<GlobalPagination/><footer className="app-footer"><span>© {new Date().getFullYear()} KairoEdge Technologies PVT LTD</span></footer></div>{toast&&<div className={`global-toast ${toast.type==='error'?'global-toast-error':'global-toast-success'}`} role={toast.type==='error'?'alert':'status'}><div><strong>{toast.type==='error'?'Action failed':'Success'}</strong><div>{toast.message}</div></div><button type="button" onClick={()=>setToast(null)} aria-label="Close">×</button></div>}{showProfile&&<div className="modal-backdrop" onPointerDown={()=>setShowProfile(false)}><div className="modal profile-modal" onPointerDown={e=>e.stopPropagation()}><div className="modal-header profile-modal-header"><div><h2>{language==='mr'?'माझे प्रोफाईल':'My profile'}</h2><span>{language==='mr'?'तुमचा फोटो, संपर्क माहिती आणि पासवर्ड बदला':'Update your photo, contact details and password'}</span></div><button type="button" className="icon-btn" onClick={()=>setShowProfile(false)}>×</button></div><ProfileEditor user={user} role={role} onClose={()=>setShowProfile(false)} onSaved={(u)=>{const latest={...(getUser()||user),...u};localStorage.setItem('ward_user',JSON.stringify(latest));setUserVersion(v=>v+1);setShowProfile(false);window.dispatchEvent(new CustomEvent('ward:user-updated'));window.dispatchEvent(new CustomEvent('ward:toast',{detail:{type:'success',message:language==='mr'?'प्रोफाइल यशस्वीरित्या अद्ययावत केले':'Profile updated successfully'}}));}}/></div></div>}</main></div>
 }
 function PortalRoute({plainMode=false}){
   const u=getUser();
