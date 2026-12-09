@@ -61,6 +61,7 @@ function fmtEventDateTime(v) {
 
 export default function WardUpdates({ autoOpen = false }) {
   const user = getUser();
+  const isMr = (localStorage.getItem('ward_language') || 'en') === 'mr';
   const location = useLocation();
   const navigate = useNavigate();
   const { selectedWardId } = useWardFilter();
@@ -278,7 +279,7 @@ export default function WardUpdates({ autoOpen = false }) {
         )}
 
         {/* 2-Column Compose & Live Preview Hub */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '20px', alignItems: 'start' }}>
+        <div className="updates-compose-grid">
           {/* Left Column: Compose Form */}
           <section className="prof-card" style={{ background: '#ffffff', borderRadius: '10px', border: '1px solid #e2e8f0', padding: '20px' }}>
             <form onSubmit={handleComposeSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -522,12 +523,12 @@ export default function WardUpdates({ autoOpen = false }) {
   return (
     <div className={isCitizen ? 'civic-dir-shell' : 'admin-data-page ward-updates-page'} style={isCitizen ? undefined : { paddingTop: '8px' }}>
       <PageHeader
-        kicker={isCitizen ? 'Ward notices' : undefined}
-        title="Ward Updates & Events"
+        kicker={isCitizen ? (isMr ? 'वॉर्ड सूचना' : 'Ward notices') : undefined}
+        title={isMr ? 'वॉर्ड अपडेट्स आणि कार्यक्रम' : 'Ward Updates & Events'}
         subtitle={
           isCitizen
-            ? 'Official notices and community events for your registered ward.'
-            : 'Broadcast official civic announcements, track active advisories, and coordinate community events across wards.'
+            ? (isMr ? 'तुमच्या नोंदणीकृत प्रभागातील अधिकृत सूचना आणि सार्वजनिक कार्यक्रम.' : 'Official notices and community events for your registered ward.')
+            : (isMr ? 'प्रभाग पातळीवरील अधिकृत सूचना प्रसारित करा आणि कार्यक्रमांचे नियोजन करा.' : 'Broadcast official civic announcements, track active advisories, and coordinate community events across wards.')
         }
         action={
           canManage ? (
@@ -537,7 +538,7 @@ export default function WardUpdates({ autoOpen = false }) {
               onClick={() => navigate('/ward-updates/new')}
               style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
             >
-              <span>+ Create Update / Event</span>
+              <span>{isMr ? '+ नवीन सूचना / कार्यक्रम' : '+ Create Update / Event'}</span>
             </button>
           ) : null
         }
@@ -547,119 +548,165 @@ export default function WardUpdates({ autoOpen = false }) {
 
       {isCitizen ? (
         <div className="civic-metric-grid civic-metric-3">
-          <article className="civic-metric">
+          <article
+            className={`civic-metric ${!type ? 'active-metric' : ''}`}
+            style={{ cursor: 'pointer' }}
+            onClick={() => { setType(''); setPage(1); }}
+          >
             <div className="civic-metric-copy">
               <strong>{stats.published}</strong>
-              <span>Published</span>
+              <span>{isMr ? 'प्रसिद्ध सूचना' : 'Published'}</span>
             </div>
             <div className="civic-metric-ico is-green"><CheckIcon size={18} /></div>
           </article>
-          <article className="civic-metric">
+          <article
+            className={`civic-metric ${type === 'EVENT' ? 'active-metric' : ''}`}
+            style={{ cursor: 'pointer' }}
+            onClick={() => { setType(t => t === 'EVENT' ? '' : 'EVENT'); setPage(1); }}
+          >
             <div className="civic-metric-copy">
               <strong>{stats.events}</strong>
-              <span>Events</span>
+              <span>{isMr ? 'कार्यक्रम' : 'Events'}</span>
             </div>
             <div className="civic-metric-ico is-amber"><CalendarIcon size={18} /></div>
           </article>
-          <article className="civic-metric">
+          <article
+            className={`civic-metric ${type === 'WARD_UPDATE' ? 'active-metric' : ''}`}
+            style={{ cursor: 'pointer' }}
+            onClick={() => { setType(t => t === 'WARD_UPDATE' ? '' : 'WARD_UPDATE'); setPage(1); }}
+          >
             <div className="civic-metric-copy">
               <strong>{stats.notices}</strong>
-              <span>Notices</span>
+              <span>{isMr ? 'अधिकृत सूचना' : 'Notices'}</span>
             </div>
             <div className="civic-metric-ico is-blue"><BellIcon size={18} /></div>
           </article>
         </div>
       ) : (
-      <div className="team-kpi-grid" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', marginBottom: '16px' }}>
-        <div className="team-kpi-card">
+      <div className="team-kpi-grid" style={{ marginBottom: '16px' }}>
+        <div
+          className={`team-kpi-card ${!type && status === 'PUBLISHED' ? 'active' : ''}`}
+          style={{ cursor: 'pointer' }}
+          onClick={() => { setType(''); setStatus('PUBLISHED'); setPage(1); }}
+        >
           <div className="team-kpi-icon green">
             <CheckIcon size={20} />
           </div>
           <div className="team-kpi-info">
             <div className="team-kpi-val">{stats.published}</div>
-            <div className="team-kpi-label">Active & Published</div>
+            <div className="team-kpi-label">{isMr ? 'सक्रिय व प्रसिद्ध' : 'Active & Published'}</div>
           </div>
         </div>
 
-        <div className="team-kpi-card">
+        <div
+          className={`team-kpi-card ${type === 'EVENT' ? 'active' : ''}`}
+          style={{ cursor: 'pointer' }}
+          onClick={() => { setType(t => t === 'EVENT' ? '' : 'EVENT'); setPage(1); }}
+        >
           <div className="team-kpi-icon amber">
             <CalendarIcon size={20} />
           </div>
           <div className="team-kpi-info">
             <div className="team-kpi-val">{stats.events}</div>
-            <div className="team-kpi-label">Community Events</div>
+            <div className="team-kpi-label">{isMr ? 'सार्वजनिक कार्यक्रम' : 'Community Events'}</div>
           </div>
         </div>
 
-        <div className="team-kpi-card">
+        <div
+          className={`team-kpi-card ${type === 'WARD_UPDATE' ? 'active' : ''}`}
+          style={{ cursor: 'pointer' }}
+          onClick={() => { setType(t => t === 'WARD_UPDATE' ? '' : 'WARD_UPDATE'); setPage(1); }}
+        >
           <div className="team-kpi-icon blue">
             <BellIcon size={20} />
           </div>
           <div className="team-kpi-info">
             <div className="team-kpi-val">{stats.notices}</div>
-            <div className="team-kpi-label">Official Notices</div>
+            <div className="team-kpi-label">{isMr ? 'अधिकृत सूचना' : 'Official Notices'}</div>
           </div>
         </div>
 
-        <div className="team-kpi-card">
+        <div
+          className={`team-kpi-card ${status === 'ARCHIVED' ? 'active' : ''}`}
+          style={{ cursor: 'pointer' }}
+          onClick={() => { setStatus(s => s === 'ARCHIVED' ? 'PUBLISHED' : 'ARCHIVED'); setPage(1); }}
+        >
           <div className="team-kpi-icon gray">
             <AlertCircleIcon size={20} />
           </div>
           <div className="team-kpi-info">
             <div className="team-kpi-val">{stats.archived}</div>
-            <div className="team-kpi-label">Archived Records</div>
+            <div className="team-kpi-label">{isMr ? 'संग्रहित नोंदी' : 'Archived Records'}</div>
           </div>
         </div>
       </div>
       )}
 
       {isCitizen ? (
-        <div className="civic-dir-toolbar">
-          <div className="civic-dir-search">
-            <SearchIcon size={16} />
-            <input
-              placeholder="Search notices and events…"
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-            />
+        <>
+          <div className="health-quick-filters" style={{ marginBottom: '12px' }}>
+            {[
+              { id: '', label: isMr ? 'सर्व अपडेट्स' : 'All Updates' },
+              { id: 'WARD_UPDATE', label: isMr ? '📢 अधिकृत सूचना' : '📢 Official Notices' },
+              { id: 'EVENT', label: isMr ? '📅 सार्वजनिक कार्यक्रम' : '📅 Community Events' }
+            ].map(tab => (
+              <button
+                key={tab.id || 'all'}
+                type="button"
+                className={`health-filter-chip ${type === tab.id ? 'active' : ''}`}
+                onClick={() => { setType(tab.id); setPage(1); }}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
-          <select
-            className="civic-dir-select"
-            value={type}
-            onChange={e => setType(e.target.value)}
-            aria-label="Category"
-          >
-            <option value="">All categories</option>
-            <option value="WARD_UPDATE">Official notices</option>
-            <option value="EVENT">Community events</option>
-          </select>
-          <button
-            type="button"
-            className="civic-dir-reset"
-            disabled={!search && !type}
-            onClick={() => { setSearch(''); setType(''); setPage(1); }}
-          >
-            Reset
-          </button>
-        </div>
+          <div className="civic-dir-toolbar">
+            <div className="civic-dir-search">
+              <SearchIcon size={16} />
+              <input
+                placeholder={isMr ? 'सूचना आणि कार्यक्रम शोधा…' : 'Search notices and events…'}
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+              />
+            </div>
+            <select
+              className="civic-dir-select"
+              value={type}
+              onChange={e => setType(e.target.value)}
+              aria-label={isMr ? 'प्रकार' : 'Category'}
+            >
+              <option value="">{isMr ? 'सर्व प्रकार' : 'All categories'}</option>
+              <option value="WARD_UPDATE">{isMr ? 'अधिकृत सूचना' : 'Official notices'}</option>
+              <option value="EVENT">{isMr ? 'सार्वजनिक कार्यक्रम' : 'Community events'}</option>
+            </select>
+            <button
+              type="button"
+              className="civic-dir-reset"
+              disabled={!search && !type}
+              onClick={() => { setSearch(''); setType(''); setPage(1); }}
+            >
+              {isMr ? 'रीसेट' : 'Reset'}
+            </button>
+          </div>
+        </>
       ) : (
       <section className="death-filter-panel updates-filter-panel" style={{ marginBottom: '16px' }}>
         <div className="prof-filter-grid">
           {/* Ward Scope */}
           {canManage && (
             <div className="prof-filter-field">
-              <label className="prof-filter-label">Ward Scope</label>
+              <label className="prof-filter-label">{isMr ? 'प्रभाग' : 'Ward Scope'}</label>
               <WardFilter compact label="Ward" />
             </div>
           )}
 
           {/* Quick Search */}
           <div className="prof-filter-field">
-            <label className="prof-filter-label">Search Announcements</label>
+            <label className="prof-filter-label">{isMr ? 'सूचना शोधा' : 'Search Announcements'}</label>
             <div className="prof-search-input-wrap">
               <SearchIcon size={16} />
               <input
-                placeholder="Title, message details, venue…"
+                placeholder={isMr ? 'शीर्षक, तपशील किंवा ठिकाण…' : 'Title, message details, venue…'}
                 value={search}
                 onChange={e => setSearch(e.target.value)}
               />
@@ -668,29 +715,29 @@ export default function WardUpdates({ autoOpen = false }) {
 
           {/* Type Filter */}
           <div className="prof-filter-field">
-            <label className="prof-filter-label">Category</label>
+            <label className="prof-filter-label">{isMr ? 'प्रकार' : 'Category'}</label>
             <select
               className="prof-filter-select"
               value={type}
               onChange={e => setType(e.target.value)}
             >
-              <option value="">All Categories</option>
-              <option value="WARD_UPDATE">Official Notices</option>
-              <option value="EVENT">Community Events</option>
+              <option value="">{isMr ? 'सर्व प्रकार' : 'All Categories'}</option>
+              <option value="WARD_UPDATE">{isMr ? 'अधिकृत सूचना' : 'Official Notices'}</option>
+              <option value="EVENT">{isMr ? 'सार्वजनिक कार्यक्रम' : 'Community Events'}</option>
             </select>
           </div>
 
           {/* Status Filter */}
           {canManage && (
             <div className="prof-filter-field">
-              <label className="prof-filter-label">Publication Status</label>
+              <label className="prof-filter-label">{isMr ? 'स्थिती' : 'Publication Status'}</label>
               <select
                 className="prof-filter-select"
                 value={status}
                 onChange={e => setStatus(e.target.value)}
               >
-                <option value="PUBLISHED">Published (Active)</option>
-                <option value="ARCHIVED">Archived</option>
+                <option value="PUBLISHED">{isMr ? 'प्रसिद्ध (सक्रिय)' : 'Published (Active)'}</option>
+                <option value="ARCHIVED">{isMr ? 'संग्रहित' : 'Archived'}</option>
               </select>
             </div>
           )}
@@ -698,17 +745,17 @@ export default function WardUpdates({ autoOpen = false }) {
           {/* Audience Filter */}
           {canManage && (
             <div className="prof-filter-field">
-              <label className="prof-filter-label">Target Audience</label>
+              <label className="prof-filter-label">{isMr ? 'लक्ष्य गट' : 'Target Audience'}</label>
               <select
                 className="prof-filter-select"
                 value={audienceFilter}
                 onChange={e => setAudienceFilter(e.target.value)}
               >
-                <option value="">All Audiences</option>
-                <option value="CITIZEN">Ward Citizens</option>
-                <option value="NAGARSEVAK">Nagarsevaks</option>
-                <option value="EMPLOYEE">Employees</option>
-                <option value="ALL_STAFF">All Staff</option>
+                <option value="">{isMr ? 'सर्व गट' : 'All Audiences'}</option>
+                <option value="CITIZEN">{isMr ? 'प्रभाग नागरिक' : 'Ward Citizens'}</option>
+                <option value="NAGARSEVAK">{isMr ? 'नगरसेवक' : 'Nagarsevaks'}</option>
+                <option value="EMPLOYEE">{isMr ? 'कर्मचारी' : 'Employees'}</option>
+                <option value="ALL_STAFF">{isMr ? 'सर्व कर्मचारी व नगरसेवक' : 'All Staff'}</option>
               </select>
             </div>
           )}
@@ -717,7 +764,7 @@ export default function WardUpdates({ autoOpen = false }) {
         {/* Clean Filter Status & Reset Action Bar */}
         <div className="updates-filter-status">
           <div className="muted updates-filter-count">
-            Showing <strong>{visibleRows.length}</strong> {visibleRows.length === 1 ? 'announcement' : 'announcements'}
+            {isMr ? <>एकूण <strong>{visibleRows.length}</strong> नोंदी</> : <>Showing <strong>{visibleRows.length}</strong> {visibleRows.length === 1 ? 'announcement' : 'announcements'}</>}
           </div>
           <button
             type="button"
@@ -730,9 +777,9 @@ export default function WardUpdates({ autoOpen = false }) {
               setAudienceFilter('');
               setPage(1);
             }}
-            style={{ height: '32px', minHeight: '32px', padding: '0 14px', fontSize: '12.5px' }}
+            style={{ height: '36px', minHeight: '36px', padding: '0 14px', fontSize: '12.5px' }}
           >
-            Reset Filters
+            {isMr ? 'फिल्टर रीसेट करा' : 'Reset Filters'}
           </button>
         </div>
       </section>
@@ -742,9 +789,9 @@ export default function WardUpdates({ autoOpen = false }) {
       {!rows ? (
         <Loading />
       ) : !visibleRows.length ? (
-        <Empty>{status === 'ARCHIVED' ? 'No archived updates found.' : 'No ward updates or events match your filter criteria.'}</Empty>
+        <Empty>{status === 'ARCHIVED' ? (isMr ? 'कोणत्याही संग्रहित नोंदी नाहीत.' : 'No archived updates found.') : (isMr ? 'निवडलेल्या फिल्टरनुसार कोणतीही सूचना सापडली नाही.' : 'No ward updates or events match your filter criteria.')}</Empty>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: '16px' }}>
+        <div className="civic-dir-card-grid">
           {visibleRows.map(u => {
             const isEvt = u.type === 'EVENT';
             const isPub = u.status === 'PUBLISHED';

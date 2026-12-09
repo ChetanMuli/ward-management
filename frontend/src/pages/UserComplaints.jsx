@@ -33,7 +33,7 @@ export default function UserComplaints({language='en'}){
  const user=getUser(),location=useLocation(),mr=language==='mr';
  const queryWardId=new URLSearchParams(location.search).get('wardId')||'';
  const citizenWardId=queryWardId||user?.wardId||'';
- const [rows,setRows]=useState(null),[team,setTeam]=useState(null),[open,setOpen]=useState(false),[detail,setDetail]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[statusFilter,setStatusFilter]=useState(''),[categoryFilter,setCategoryFilter]=useState(''),[priorityFilter,setPriorityFilter]=useState(''),[search,setSearch]=useState('');
+ const [rows,setRows]=useState(null),[team,setTeam]=useState(null),[open,setOpen]=useState(false),[detail,setDetail]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[statusFilter,setStatusFilter]=useState(''),[categoryFilter,setCategoryFilter]=useState(''),[priorityFilter,setPriorityFilter]=useState(''),[sortBy,setSortBy]=useState('NEWEST'),[search,setSearch]=useState('');
  const [locating,setLocating]=useState(false);
  const [previewPhoto,setPreviewPhoto]=useState(null);
  const panelId=getSavedPanelId(citizenWardId);
@@ -74,14 +74,22 @@ export default function UserComplaints({language='en'}){
    return String(cat||'').replaceAll('_',' ');
  };
 
+ const knownCats=useMemo(()=>new Set(COMPLAINT_CATEGORIES.map(([v])=>v).filter(v=>v!=='OTHER')),[]);
  const filteredRows=useMemo(()=>{
    const q=search.trim().toLowerCase();
-   return (rows||[]).filter(c=>{
-     const text=[c.complaintNumber,c.description,c.location,c.assignedNagarsevak?.name,c.assignedEmployee?.User?.name].map(v=>String(v||'').toLowerCase()).join(' ');
-     const statusMatches = !statusFilter || (statusFilter === 'SUBMITTED' ? (c.status === 'SUBMITTED' || c.status === 'OPEN') : c.status === statusFilter);
-     return statusMatches && (!categoryFilter||c.category===categoryFilter)&&(!priorityFilter||c.priority===priorityFilter)&&(!q||text.includes(q));
+   const pRank={CRITICAL:0,HIGH:1,MEDIUM:2,LOW:3};
+   const list=(rows||[]).filter(c=>{
+     const text=[c.complaintNumber,c.description,c.category,c.location,c.assignedNagarsevak?.name,c.assignedEmployee?.User?.name].map(v=>String(v||'').toLowerCase()).join(' ');
+     const statusMatches = !statusFilter || (statusFilter === 'SUBMITTED' ? (c.status === 'SUBMITTED' || c.status === 'OPEN' || c.status === 'PENDING' || c.status === 'REOPENED') : statusFilter === 'IN_PROGRESS' ? (c.status === 'IN_PROGRESS' || c.status === 'ASSIGNED') : statusFilter === 'RESOLVED' ? (c.status === 'RESOLVED' || c.status === 'CLOSED') : c.status === statusFilter);
+     const catMatches = !categoryFilter || (categoryFilter === 'OTHER' ? (c.category === 'OTHER' || !knownCats.has(c.category)) : c.category === categoryFilter);
+     return statusMatches && catMatches && (!priorityFilter||c.priority===priorityFilter) && (!q||text.includes(q));
    });
- },[rows,statusFilter,categoryFilter,priorityFilter,search]);
+   return [...list].sort((a,b)=>{
+     if(sortBy==='OLDEST') return new Date(a.createdAt||0)-new Date(b.createdAt||0);
+     if(sortBy==='PRIORITY') return (pRank[a.priority]??9)-(pRank[b.priority]??9);
+     return new Date(b.createdAt||0)-new Date(a.createdAt||0);
+   });
+ },[rows,statusFilter,categoryFilter,priorityFilter,search,sortBy,knownCats]);
 
  const statusFlow=['SUBMITTED','ASSIGNED','IN_PROGRESS','RESOLVED','CLOSED'];
  const flowIndex=(status)=>status==='PENDING'?1:status==='REOPENED'?1:Math.max(0,statusFlow.indexOf(status));

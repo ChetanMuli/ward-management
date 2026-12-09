@@ -428,7 +428,7 @@ export default function FollowUp18() {
               setDays(90);
               setFromDays(0);
             }}
-            style={{ height: '32px', minHeight: '32px', padding: '0 14px', fontSize: '12.5px' }}
+            style={{ height: '36px', minHeight: '36px', padding: '0 14px', fontSize: '12.5px' }}
           >
             Reset Filters
           </button>

@@ -1104,6 +1104,15 @@ export default function PortalManagement() {
                 clearable={false}
               />
             </div>
+            {(searchQuery || galleryFilter !== 'ALL') && (
+              <button
+                type="button"
+                className="exec-filter-chip"
+                onClick={() => { setSearchQuery(''); setGalleryFilter('ALL'); }}
+              >
+                ✕ {isMr ? 'रीसेट' : 'Reset'}
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -2293,7 +2302,7 @@ export default function PortalManagement() {
                 ? `तुम्ही खात्रीने "${deletingItem.titleMr || deletingItem.title}" हे काम गॅलरीतून हटवू इच्छिता का?`
                 : `Are you sure you want to permanently delete "${deletingItem.title}"?`}
             </p>
-            <div className="modal-actions-bar">
+            <div className="modal-actions">
               <button type="button" className="ghost-btn" onClick={() => setDeletingItem(null)}>
                 {isMr ? 'नाही, रद्द करा' : 'Cancel'}
               </button>

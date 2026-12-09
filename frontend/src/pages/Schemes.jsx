@@ -53,6 +53,7 @@ let _schemesCache = null;
 
 export default function Schemes() {
   const user = getUser();
+  const isMr = (localStorage.getItem('ward_language') || 'en') === 'mr';
   const location = useLocation();
   const master = isMaster(user);
   const sub = isSubMaster(user);
@@ -65,6 +66,7 @@ export default function Schemes() {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [genderFilter, setGenderFilter] = useState('');
+  const [audienceFilter, setAudienceFilter] = useState('');
   const [edit, setEdit] = useState(null);
   const [form, setForm] = useState(blank);
   const [error, setError] = useState('');
@@ -202,14 +204,26 @@ export default function Schemes() {
     });
   }, [rows, selectedWardId]);
 
+  const audienceOptions = useMemo(() => {
+    const vals = new Set();
+    for (const r of wardScopedRows) {
+      const a = String(r.audience || '').trim();
+      if (a) vals.add(a);
+    }
+    return [...vals].sort((a, b) => a.localeCompare(b));
+  }, [wardScopedRows]);
+
   // Client-side gender & audience filter
   const visibleRows = useMemo(() => {
     let list = wardScopedRows;
     if (genderFilter) {
       list = list.filter(r => r.gender === genderFilter);
     }
+    if (audienceFilter) {
+      list = list.filter(r => String(r.audience || '').trim() === audienceFilter);
+    }
     return list;
-  }, [wardScopedRows, genderFilter]);
+  }, [wardScopedRows, genderFilter, audienceFilter]);
 
   // KPI Statistics
   const stats = useMemo(() => {
@@ -233,12 +247,12 @@ export default function Schemes() {
   return (
     <div className={isCitizen ? 'civic-dir-shell' : 'admin-data-page admin-schemes-page'} style={isCitizen ? undefined : { paddingTop: '8px' }}>
       <PageHeader
-        kicker={isCitizen ? 'Citizen Welfare' : 'Public Welfare Programs'}
-        title={isCitizen ? 'Government Schemes for You' : 'Schemes & Benefits'}
+        kicker={isCitizen ? (isMr ? 'नागरिक कल्याण' : 'Citizen Welfare') : (isMr ? 'लोककल्याण योजना' : 'Public Welfare Programs')}
+        title={isCitizen ? (isMr ? 'शासकीय योजना व लाभ' : 'Government Schemes for You') : (isMr ? 'शासकीय योजना व लाभ' : 'Schemes & Benefits')}
         subtitle={
           isCitizen
-            ? 'Welfare programs and benefits available for residents of your registered ward.'
-            : 'Publish government welfare programs, manage citizen eligibility criteria, and broadcast assistance to ward residents.'
+            ? (isMr ? 'तुमच्या नोंदणीकृत प्रभागातील रहिवाशांसाठी उपलब्ध शासकीय व महापालिका योजना.' : 'Welfare programs and benefits available for residents of your registered ward.')
+            : (isMr ? 'शासकीय कल्याणकारी योजना प्रसिद्ध करा, पात्रता निकष ठरवा आणि नागरिकांपर्यंत माहिती पोहोचवा.' : 'Publish government welfare programs, manage citizen eligibility criteria, and broadcast assistance to ward residents.')
         }
         action={
           canEdit ? (
@@ -248,7 +262,7 @@ export default function Schemes() {
               onClick={openCreate}
               style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
             >
-              <span>+ New Scheme</span>
+              <span>{isMr ? '+ नवीन योजना' : '+ New Scheme'}</span>
             </button>
           ) : null
         }
@@ -258,67 +272,95 @@ export default function Schemes() {
 
       {isCitizen ? (
         <div className="civic-metric-grid civic-metric-3">
-          <article className="civic-metric">
+          <article
+            className={`civic-metric ${!genderFilter && !audienceFilter ? 'active-metric' : ''}`}
+            style={{ cursor: 'pointer' }}
+            onClick={() => { setGenderFilter(''); setAudienceFilter(''); }}
+          >
             <div className="civic-metric-copy">
               <strong>{stats.published}</strong>
-              <span>Active</span>
+              <span>{isMr ? 'सक्रिय योजना' : 'Active'}</span>
             </div>
             <div className="civic-metric-ico is-green"><CheckIcon size={18} /></div>
           </article>
-          <article className="civic-metric">
+          <article
+            className={`civic-metric ${genderFilter === 'FEMALE' ? 'active-metric' : ''}`}
+            style={{ cursor: 'pointer' }}
+            onClick={() => setGenderFilter(g => g === 'FEMALE' ? '' : 'FEMALE')}
+          >
             <div className="civic-metric-copy">
-              <strong>{stats.total}</strong>
-              <span>Total schemes</span>
+              <strong>{wardScopedRows.filter(r => r.gender === 'FEMALE').length}</strong>
+              <span>{isMr ? 'महिलांसाठी' : 'For Women'}</span>
             </div>
             <div className="civic-metric-ico is-blue"><FileTextIcon size={18} /></div>
           </article>
-          <article className="civic-metric">
+          <article
+            className={`civic-metric ${genderFilter === 'ALL' ? 'active-metric' : ''}`}
+            style={{ cursor: 'pointer' }}
+            onClick={() => setGenderFilter(g => g === 'ALL' ? '' : 'ALL')}
+          >
             <div className="civic-metric-copy">
               <strong>{wardScopedRows.filter(r => !r.gender || r.gender === 'ALL').length}</strong>
-              <span>For everyone</span>
+              <span>{isMr ? 'सर्वांसाठी' : 'For everyone'}</span>
             </div>
             <div className="civic-metric-ico is-amber"><UsersIcon size={18} /></div>
           </article>
         </div>
       ) : (
-      <div className="team-kpi-grid" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', marginBottom: '16px' }}>
-        <div className="team-kpi-card">
+      <div className="team-kpi-grid" style={{ marginBottom: '16px' }}>
+        <div
+          className={`team-kpi-card ${status === 'PUBLISHED' ? 'active' : ''}`}
+          style={{ cursor: 'pointer' }}
+          onClick={() => setStatus(s => s === 'PUBLISHED' ? '' : 'PUBLISHED')}
+        >
           <div className="team-kpi-icon green">
             <CheckIcon size={20} />
           </div>
           <div className="team-kpi-info">
             <div className="team-kpi-val">{stats.published}</div>
-            <div className="team-kpi-label">Active & Published</div>
+            <div className="team-kpi-label">{isMr ? 'सक्रिय व प्रसिद्ध' : 'Active & Published'}</div>
           </div>
         </div>
 
-        <div className="team-kpi-card">
+        <div
+          className={`team-kpi-card ${!status ? 'active' : ''}`}
+          style={{ cursor: 'pointer' }}
+          onClick={() => setStatus('')}
+        >
           <div className="team-kpi-icon blue">
             <FileTextIcon size={20} />
           </div>
           <div className="team-kpi-info">
             <div className="team-kpi-val">{stats.total}</div>
-            <div className="team-kpi-label">Total Schemes</div>
+            <div className="team-kpi-label">{isMr ? 'एकूण योजना' : 'Total Schemes'}</div>
           </div>
         </div>
 
-        <div className="team-kpi-card">
+        <div
+          className={`team-kpi-card ${status === 'DRAFT' ? 'active' : ''}`}
+          style={{ cursor: 'pointer' }}
+          onClick={() => setStatus(s => s === 'DRAFT' ? '' : 'DRAFT')}
+        >
           <div className="team-kpi-icon amber">
             <ClockIcon size={20} />
           </div>
           <div className="team-kpi-info">
             <div className="team-kpi-val">{stats.draft}</div>
-            <div className="team-kpi-label">Draft Schemes</div>
+            <div className="team-kpi-label">{isMr ? 'मसुदा योजना' : 'Draft Schemes'}</div>
           </div>
         </div>
 
-        <div className="team-kpi-card">
+        <div
+          className={`team-kpi-card ${status === 'CLOSED' ? 'active' : ''}`}
+          style={{ cursor: 'pointer' }}
+          onClick={() => setStatus(s => s === 'CLOSED' ? '' : 'CLOSED')}
+        >
           <div className="team-kpi-icon gray">
             <AlertCircleIcon size={20} />
           </div>
           <div className="team-kpi-info">
             <div className="team-kpi-val">{stats.closed}</div>
-            <div className="team-kpi-label">Closed / Archived</div>
+            <div className="team-kpi-label">{isMr ? 'बंद / संग्रहित' : 'Closed / Archived'}</div>
           </div>
         </div>
       </div>
@@ -329,7 +371,7 @@ export default function Schemes() {
           <div className="civic-dir-search">
             <SearchIcon size={16} />
             <input
-              placeholder="Search schemes, benefits, eligibility…"
+              placeholder={isMr ? 'योजना, लाभ किंवा पात्रता शोधा…' : 'Search schemes, benefits, eligibility…'}
               value={search}
               onChange={e => setSearch(e.target.value)}
             />
@@ -338,21 +380,34 @@ export default function Schemes() {
             className="civic-dir-select"
             value={genderFilter}
             onChange={e => setGenderFilter(e.target.value)}
-            aria-label="Beneficiaries"
+            aria-label={isMr ? 'लाभार्थी' : 'Beneficiaries'}
           >
-            <option value="">All beneficiaries</option>
-            <option value="ALL">For everyone</option>
-            <option value="FEMALE">Women</option>
-            <option value="MALE">Men</option>
-            <option value="OTHER">Other</option>
+            <option value="">{isMr ? 'सर्व लाभार्थी' : 'All beneficiaries'}</option>
+            <option value="ALL">{isMr ? 'सर्वांसाठी' : 'For everyone'}</option>
+            <option value="FEMALE">{isMr ? 'महिला' : 'Women'}</option>
+            <option value="MALE">{isMr ? 'पुरुष' : 'Men'}</option>
+            <option value="OTHER">{isMr ? 'इतर' : 'Other'}</option>
           </select>
+          {audienceOptions.length > 0 && (
+            <select
+              className="civic-dir-select"
+              value={audienceFilter}
+              onChange={e => setAudienceFilter(e.target.value)}
+              aria-label={isMr ? 'लक्ष्य गट' : 'Target audience'}
+            >
+              <option value="">{isMr ? 'सर्व गट' : 'All audiences'}</option>
+              {audienceOptions.map(a => (
+                <option key={a} value={a}>{a}</option>
+              ))}
+            </select>
+          )}
           <button
             type="button"
             className="civic-dir-reset"
-            disabled={!search && !genderFilter}
-            onClick={() => { setSearch(''); setGenderFilter(''); }}
+            disabled={!search && !genderFilter && !audienceFilter}
+            onClick={() => { setSearch(''); setGenderFilter(''); setAudienceFilter(''); }}
           >
-            Reset
+            {isMr ? 'रीसेट' : 'Reset'}
           </button>
         </div>
       ) : (
@@ -361,18 +416,18 @@ export default function Schemes() {
           {/* Ward Scope */}
           {!isCitizen && (
             <div className="prof-filter-field">
-              <label className="prof-filter-label">Ward Scope</label>
+              <label className="prof-filter-label">{isMr ? 'प्रभाग' : 'Ward Scope'}</label>
               <WardFilter compact label="Ward" />
             </div>
           )}
 
           {/* Quick Search */}
           <div className="prof-filter-field">
-            <label className="prof-filter-label">Search Schemes</label>
+            <label className="prof-filter-label">{isMr ? 'योजना शोधा' : 'Search Schemes'}</label>
             <div className="prof-search-input-wrap">
               <SearchIcon size={16} />
               <input
-                placeholder="Title, benefits, eligibility, audience…"
+                placeholder={isMr ? 'शीर्षक, लाभ, पात्रता, गट…' : 'Title, benefits, eligibility, audience…'}
                 value={search}
                 onChange={e => setSearch(e.target.value)}
               />
@@ -382,54 +437,71 @@ export default function Schemes() {
           {/* Status Filter */}
           {!isCitizen && (
             <div className="prof-filter-field">
-              <label className="prof-filter-label">Scheme Status</label>
+              <label className="prof-filter-label">{isMr ? 'स्थिती' : 'Scheme Status'}</label>
               <select
                 className="prof-filter-select"
                 value={status}
                 onChange={e => setStatus(e.target.value)}
               >
-                <option value="">All Statuses</option>
-                <option value="PUBLISHED">Published</option>
-                <option value="DRAFT">Draft</option>
-                <option value="CLOSED">Closed</option>
+                <option value="">{isMr ? 'सर्व स्थिती' : 'All Statuses'}</option>
+                <option value="PUBLISHED">{isMr ? 'प्रसिद्ध' : 'Published'}</option>
+                <option value="DRAFT">{isMr ? 'मसुदा' : 'Draft'}</option>
+                <option value="CLOSED">{isMr ? 'बंद' : 'Closed'}</option>
               </select>
             </div>
           )}
 
           {/* Target Beneficiaries / Gender */}
           <div className="prof-filter-field">
-            <label className="prof-filter-label">Target Beneficiaries</label>
+            <label className="prof-filter-label">{isMr ? 'लाभार्थी गट' : 'Target Beneficiaries'}</label>
             <select
               className="prof-filter-select"
               value={genderFilter}
               onChange={e => setGenderFilter(e.target.value)}
             >
-              <option value="">All Beneficiaries</option>
-              <option value="ALL">For Everyone</option>
-              <option value="FEMALE">Females / Women</option>
-              <option value="MALE">Males / Men</option>
-              <option value="OTHER">Other Genders</option>
+              <option value="">{isMr ? 'सर्व लाभार्थी' : 'All Beneficiaries'}</option>
+              <option value="ALL">{isMr ? 'सर्वांसाठी' : 'For Everyone'}</option>
+              <option value="FEMALE">{isMr ? 'महिला' : 'Females / Women'}</option>
+              <option value="MALE">{isMr ? 'पुरुष' : 'Males / Men'}</option>
+              <option value="OTHER">{isMr ? 'इतर' : 'Other Genders'}</option>
             </select>
           </div>
+
+          {audienceOptions.length > 0 && (
+            <div className="prof-filter-field">
+              <label className="prof-filter-label">{isMr ? 'योजना गट' : 'Target Audience'}</label>
+              <select
+                className="prof-filter-select"
+                value={audienceFilter}
+                onChange={e => setAudienceFilter(e.target.value)}
+              >
+                <option value="">{isMr ? 'सर्व गट' : 'All Audiences'}</option>
+                {audienceOptions.map(a => (
+                  <option key={a} value={a}>{a}</option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
 
         {/* Clean Filter Status & Reset Action Bar */}
         <div className="updates-filter-status civic-dir-status">
           <div className="muted updates-filter-count">
-            Showing <strong>{visibleRows.length}</strong> {visibleRows.length === 1 ? 'scheme' : 'schemes'}
+            {isMr ? <>एकूण <strong>{visibleRows.length}</strong> योजना</> : <>Showing <strong>{visibleRows.length}</strong> {visibleRows.length === 1 ? 'scheme' : 'schemes'}</>}
           </div>
           <button
             type="button"
             className="small-btn"
-            disabled={!search && !status && !genderFilter}
+            disabled={!search && !status && !genderFilter && !audienceFilter}
             onClick={() => {
               setSearch('');
               setStatus('');
               setGenderFilter('');
+              setAudienceFilter('');
             }}
-            style={{ height: '32px', minHeight: '32px', padding: '0 14px', fontSize: '12.5px' }}
+            style={{ height: '36px', minHeight: '36px', padding: '0 14px', fontSize: '12.5px' }}
           >
-            Reset Filters
+            {isMr ? 'फिल्टर रीसेट करा' : 'Reset Filters'}
           </button>
         </div>
       </section>
@@ -439,9 +511,9 @@ export default function Schemes() {
       {rows === null ? (
         <Loading />
       ) : !visibleRows.length ? (
-        <Empty>No schemes match your filter criteria.</Empty>
+        <Empty>{isMr ? 'निवडलेल्या फिल्टरनुसार कोणतीही योजना सापडली नाही.' : 'No schemes match your filter criteria.'}</Empty>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: '16px' }}>
+        <div className="civic-dir-card-grid">
           {visibleRows.map(r => {
             const isPub = r.status === 'PUBLISHED';
             const isDft = r.status === 'DRAFT';

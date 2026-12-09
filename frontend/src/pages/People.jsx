@@ -466,6 +466,21 @@ export default function People() {
               {advancedFiltersActiveCount > 0 && <span className="filter-badge">{advancedFiltersActiveCount}</span>}
               <span>{showFilters ? '▲' : '▼'}</span>
             </button>
+
+            {(search || activeFiltersCount > 0) && (
+              <button
+                type="button"
+                className="exec-filter-chip"
+                onClick={() => {
+                  setSearch('');
+                  clearAllFilters();
+                  setPage(1);
+                }}
+                title={isMr ? 'सर्व फिल्टर्स रीसेट करा' : 'Reset all filters'}
+              >
+                ✕ {isMr ? 'रीसेट' : 'Reset'}
+              </button>
+            )}
           </div>
         </div>
       </div>

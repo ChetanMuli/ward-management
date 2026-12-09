@@ -309,11 +309,13 @@ export default function Staff() {
    */
   const [staffSearch, setStaffSearch] = useState('');
   const [selectedManagerId, setSelectedManagerId] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
 
-  const visibleN = nagarsevaks || [];
+  const visibleN = (staffSearch.trim() || statusFilter) && allN?.length ? allN : (nagarsevaks || []);
 
   const visibleE = useMemo(() => {
-    return (employees || []).filter(e => {
+    const base = (staffSearch.trim() || selectedManagerId || statusFilter) && allE?.length ? allE : (employees || []);
+    return base.filter(e => {
       if (councillor) {
         return String(e.managerUserId || e.manager?.id || '') === String(user?.id || '');
       }
@@ -322,13 +324,13 @@ export default function Staff() {
       }
       return true;
     });
-  }, [employees, councillor, user?.id, selectedManagerId]);
+  }, [employees, allE, staffSearch, councillor, user?.id, selectedManagerId, statusFilter]);
 
   const filteredN = useMemo(() => {
-    const list = visibleN;
     const q = staffSearch.trim().toLowerCase();
-    if (!q) return list;
-    return list.filter(n => {
+    return visibleN.filter(n => {
+      if (statusFilter && String(n.status || 'ACTIVE').toUpperCase() !== statusFilter) return false;
+      if (!q) return true;
       const hay = [
         n.name,
         n.email,
@@ -341,13 +343,14 @@ export default function Staff() {
       ].filter(Boolean).join(' ').toLowerCase();
       return hay.includes(q);
     });
-  }, [visibleN, staffSearch]);
+  }, [visibleN, staffSearch, statusFilter]);
 
   const filteredE = useMemo(() => {
-    const list = visibleE;
     const q = staffSearch.trim().toLowerCase();
-    if (!q) return list;
-    return list.filter(e => {
+    return visibleE.filter(e => {
+      const empStatus = String(e.User?.status || e.status || 'ACTIVE').toUpperCase();
+      if (statusFilter && empStatus !== statusFilter) return false;
+      if (!q) return true;
       const hay = [
         e.User?.name,
         e.name,
@@ -364,7 +367,7 @@ export default function Staff() {
       ].filter(Boolean).join(' ').toLowerCase();
       return hay.includes(q);
     });
-  }, [visibleE, staffSearch]);
+  }, [visibleE, staffSearch, statusFilter]);
 
   const nTotal = Number(nMeta?.total || 0);
   const eTotal = Number(eMeta?.total || 0);
@@ -1256,6 +1259,30 @@ export default function Staff() {
         </div>
 
         <WardFilter />
+
+        <div style={{ minWidth: '130px' }}>
+          <select
+            className="exec-filter-select"
+            style={{ width: '100%', minHeight: '36px' }}
+            value={statusFilter}
+            onChange={e => setStatusFilter(e.target.value)}
+            aria-label="Account status"
+          >
+            <option value="">All status</option>
+            <option value="ACTIVE">Active</option>
+            <option value="INACTIVE">Inactive</option>
+          </select>
+        </div>
+
+        {(staffSearch || selectedManagerId || statusFilter) && (
+          <button
+            type="button"
+            className="exec-filter-chip"
+            onClick={() => { setStaffSearch(''); setSelectedManagerId(''); setStatusFilter(''); setNPage(1); setEPage(1); }}
+          >
+            ✕ Reset
+          </button>
+        )}
 
         {tab === 'EMPLOYEE' && (master || sub) && (
           <div style={{ flex: '1 1 220px', minWidth: '180px' }}>

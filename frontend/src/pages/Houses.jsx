@@ -641,6 +641,20 @@ export default function Houses() {
                 <option value="OTHER">{isMr ? 'इतर (Other)' : 'Other'}</option>
               </select>
             </div>
+
+            {(filters.search || filters.areaId || filters.homeKind || filters.ownership) && (
+              <button
+                type="button"
+                className="exec-filter-chip"
+                onClick={() => {
+                  setFilters({ search: '', ownership: '', homeKind: '', areaId: '' });
+                  setPage(1);
+                }}
+                title={isMr ? 'सर्व फिल्टर्स रीसेट करा' : 'Reset all filters'}
+              >
+                ✕ {isMr ? 'रीसेट' : 'Reset'}
+              </button>
+            )}
           </div>
         </div>
       </div>

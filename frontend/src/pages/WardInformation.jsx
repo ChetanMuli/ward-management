@@ -11,7 +11,7 @@ const fmt=n=>Number.isFinite(Number(n))?Number(n).toLocaleString('en-IN'):'—';
 
 export default function WardInformation(){
  const user=getUser(); const master=isMaster(user); const canManageNagarsevak=master||can('EDIT_STAFF',user); const navigate=useNavigate(); const {selectedWardId}=useWardFilter();
- const [wards,setWards]=useState([]),[election,setElection]=useState(null),[error,setError]=useState('');
+ const [wards,setWards]=useState([]),[election,setElection]=useState(null),[error,setError]=useState(''),[areaSearch,setAreaSearch]=useState('');
  useEffect(()=>{
   Promise.all([api.wards(), api.electionData().catch(()=>null)])
    .then(([w,e])=>{setWards(w.data||[]); setElection(e?.data||e||null);})
@@ -31,6 +31,7 @@ export default function WardInformation(){
   ...dbAreas,
   ...officialColonies.filter(name=>!seen.has(String(name).trim().toLowerCase())).map((name,i)=>({id:`official-${docs?.ward||i}`,name,description:`${name}, Ahilyanagar`,official:true}))
  ];
+ const visibleAreas=areaSearch.trim()?areas.filter(a=>`${a.name||''} ${a.description||''}`.toLowerCase().includes(areaSearch.trim().toLowerCase())):areas;
  const nagarsevaks=(selected?.users||[]).filter(u=>String(u?.status)==='ACTIVE').filter(u=>String(u?.Role?.name||'').toUpperCase()==='NAGARSEVAK');
  const mapUrl=docs?.mapUrl||selected?.officialMapUrl;
  const contact=election?.contact;
@@ -55,7 +56,7 @@ export default function WardInformation(){
    <div className="glance-card"><span>Corporator seats</span><strong>{selected?.seatCount||4}</strong><small>AMC 2025–26 ward structure</small></div>
   </div>
   <div className="two-col ward-info-grid">
-   <section className="panel"><div className="panel-title"><div><h3>Key areas / colonies</h3><span>Colonies for {formatWardNumber(selected?.wardNumber)}. Saved areas plus the official AMC locality list.</span></div><span className="scope-chip">{areas.length} areas</span></div>{areas.length?<div className="ward-info-area-list">{areas.map(a=><div className="ward-info-area" key={a.id}><strong>{a.name}</strong><span>{a.description||'Ahilyanagar'}</span></div>)}</div>:<p className="muted">{selectedWardId?'No colonies found for this ward.':'Select a ward to see its colony / area list.'}</p>}<p className="ward-info-note">Use the official AMC ward composition map for the legal boundary. Locality labels here are for field work, not a substitute for the gazette map.</p></section>
+   <section className="panel"><div className="panel-title"><div><h3>Key areas / colonies</h3><span>Colonies for {formatWardNumber(selected?.wardNumber)}. Saved areas plus the official AMC locality list.</span></div><span className="scope-chip">{visibleAreas.length}{areaSearch?` / ${areas.length}`:''} areas</span></div>{areas.length>0&&<div style={{marginBottom:'10px',display:'flex',gap:'8px',alignItems:'center'}}><input type="search" value={areaSearch} onChange={e=>setAreaSearch(e.target.value)} placeholder="Search colony or locality…" style={{flex:1,minHeight:'38px'}}/>{areaSearch&&<button type="button" className="exec-filter-chip" onClick={()=>setAreaSearch('')}>✕ Reset</button>}</div>}{visibleAreas.length?<div className="ward-info-area-list">{visibleAreas.map(a=><div className="ward-info-area" key={a.id}><strong>{a.name}</strong><span>{a.description||'Ahilyanagar'}</span></div>)}</div>:<p className="muted">{areaSearch?'No matching colonies in this ward.':(selectedWardId?'No colonies found for this ward.':'Select a ward to see its colony / area list.')}</p>}<p className="ward-info-note">Use the official AMC ward composition map for the legal boundary. Locality labels here are for field work, not a substitute for the gazette map.</p></section>
    <section className="panel"><div className="panel-title"><div><h3>Official 2025–26 documents</h3><span>Ahilyanagar Municipal Corporation Election Department</span></div></div>
     <div className="source-list">
      {docs?.finalListUrl&&<a href={docs.finalListUrl} target="_blank" rel="noreferrer"><strong>Final voter list</strong><span>General Election 2025–26 · published 15 December 2025</span></a>}

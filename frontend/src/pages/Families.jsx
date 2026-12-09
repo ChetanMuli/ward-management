@@ -199,10 +199,19 @@ export default function Families() {
   const canAddFamily =
     can('CREATE_FAMILIES') || canModule('FAMILIES', 'CREATE') || isNagarsevak() || isEmployee();
 
+  const hasAnyFilter = Boolean(
+    filters.search || filters.areaId || filters.homeKind || filters.apartmentId || filters.peopleFilter
+  );
+
   async function load() {
     try {
       setError('');
-      const res = await api.families({ page, limit: pageSize, wardId: selectedWardId || undefined });
+      const res = await api.families({
+        page: hasAnyFilter ? 1 : page,
+        limit: hasAnyFilter ? 500 : pageSize,
+        search: filters.search.trim() || undefined,
+        wardId: selectedWardId || undefined
+      });
       setRows(res.data || []);
       setListTotal(Number(res.meta?.total) || 0);
     } catch (e) {
@@ -211,8 +220,9 @@ export default function Families() {
   }
 
   useEffect(() => {
-    load();
-  }, [selectedWardId, page, pageSize]);
+    const t = setTimeout(load, filters.search ? 240 : 0);
+    return () => clearTimeout(t);
+  }, [selectedWardId, page, pageSize, hasAnyFilter, filters.search, filters.areaId, filters.homeKind, filters.apartmentId, filters.peopleFilter]);
 
   useEffect(() => {
     Promise.all([
@@ -856,6 +866,20 @@ export default function Families() {
                 <option value="OUT_VOTER">{isMr ? 'बाहेरगावी मतदार' : 'Out-Voters'}</option>
               </select>
             </div>
+
+            {hasAnyFilter && (
+              <button
+                type="button"
+                className="exec-filter-chip"
+                onClick={() => {
+                  setFilters({ search: '', areaId: '', homeKind: '', apartmentId: '', peopleFilter: '' });
+                  setPage(1);
+                }}
+                title={isMr ? 'सर्व फिल्टर्स रीसेट करा' : 'Reset all filters'}
+              >
+                ✕ {isMr ? 'रीसेट' : 'Reset'}
+              </button>
+            )}
           </div>
         </div>
       </div>

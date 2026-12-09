@@ -28409,6 +28409,317 @@ html body .user-portal .home-feed-action-pill.is-map{
   }
 }
 
+/* =====================================================================
+   PROFILE PANEL, FILTER CHIPS, GRIDS & MOBILE-FIRST UX POLISH
+   ===================================================================== */
+html body .profile-hero-name-row{
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+html body .profile-status-dot{
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #047857;
+  font-size: 11px;
+  font-weight: 700;
+}
+html body .profile-status-dot::before{
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #10b981;
+}
+html body .profile-pw-input-wrap{
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+html body .profile-pw-input-wrap input{
+  padding-right: 44px !important;
+}
+html body .profile-pw-toggle{
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+}
+html body .profile-pw-toggle:hover{
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+/* Gallery search toolbar + pill counters + responsive card grids */
+html body .gallery-toolbar{
+  margin-bottom: 12px;
+}
+html body .nagar-filter-pill{
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+html body .nagar-filter-pill .pill-count{
+  font-size: 11px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.08);
+  color: inherit;
+}
+html body .nagar-filter-pill.active .pill-count{
+  background: rgba(255, 255, 255, 0.24);
+}
+html body .civic-dir-card-grid,
+html body .birthday-grid{
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+}
+html body .updates-compose-grid{
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+  gap: 20px;
+  align-items: start;
+  width: 100%;
+  min-width: 0;
+}
+html body .team-kpi-grid.team-kpi-3{
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 900px){
+  /* Prevent mobile topbar from clipping popovers/menus */
+  html body .app-shell .topbar{
+    overflow: visible !important;
+  }
+
+  html body .civic-dir-card-grid,
+  html body .updates-compose-grid,
+  html body .birthday-grid{
+    grid-template-columns: 1fr !important;
+  }
+  html body .team-kpi-grid,
+  html body .team-kpi-grid.team-kpi-3{
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  /* Swipeable quick chip bars on mobile instead of tall multi-row walls */
+  html body .health-quick-filters,
+  html body .nagar-gallery-filters,
+  html body .complaints-tabs{
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important;
+    gap: 8px !important;
+    padding-bottom: 4px !important;
+  }
+  html body .health-quick-filters::-webkit-scrollbar,
+  html body .nagar-gallery-filters::-webkit-scrollbar,
+  html body .complaints-tabs::-webkit-scrollbar{
+    display: none !important;
+  }
+  html body .health-quick-filters > *,
+  html body .nagar-gallery-filters > *,
+  html body .complaints-tabs > *{
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+  }
+
+  /* Prevent iOS zoom & guarantee >=44px tap targets on inputs/selects */
+  html body :is(.complaint-search-box, .exec-search-box, .civic-dir-search, .prof-search-input-wrap) input,
+  html body :is(.exec-filter-select, .civic-dir-select, .prof-filter-select, .complaint-quick-status select, .complaint-quick-priority select){
+    min-height: 44px !important;
+    height: auto !important;
+    font-size: 16px !important;
+  }
+  html body .exec-filter-chip,
+  html body .civic-dir-reset,
+  html body .complaint-toolbar-actions .btn-action,
+  html body .filter-toggle-btn{
+    min-height: 42px !important;
+    height: auto !important;
+  }
+
+  /* Birthday A4 preview modal fit cleanly inside phone viewport */
+  html body .card-preview-modal-panel{
+    width: calc(100vw - 16px) !important;
+    max-width: 100% !important;
+    max-height: 94dvh !important;
+  }
+  html body .card-preview-header{
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+  html body .card-preview-actions{
+    flex-wrap: wrap !important;
+    width: 100% !important;
+    justify-content: flex-end !important;
+  }
+  html body .card-preview-body{
+    overflow: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+  html body .card-preview-iframe-wrapper{
+    max-width: 100% !important;
+  }
+  html body .card-preview-iframe{
+    max-width: 100% !important;
+  }
+
+  /* Lightbox mobile readability */
+  html body .nagar-lightbox-content{
+    max-width: calc(100vw - 20px) !important;
+    max-height: 92dvh !important;
+    overflow-y: auto !important;
+  }
+  html body .nagar-lightbox-caption-text{
+    max-height: 30dvh !important;
+    overflow-y: auto !important;
+  }
+}
+
+@media (max-width: 800px){
+  /* Remove desktop min-width lock on Complaints table inside card layout */
+  html body .complaints-table{
+    min-width: 0 !important;
+  }
+
+  /* Fix wrong "ACTIONS" label on voter-list extract tables where last cell is data */
+  html body :is(.app-shell, .user-portal, body) .table-wrap.government-voter-preview tbody td:last-child{
+    display: flex !important;
+    justify-content: space-between !important;
+    border-top: 1px dashed #e2e8f0 !important;
+    margin-top: 0 !important;
+    padding: 8px 0 !important;
+  }
+  html body :is(.app-shell, .user-portal, body) .table-wrap.government-voter-preview tbody td:last-child::before{
+    content: attr(data-label) !important;
+    margin-bottom: 0 !important;
+  }
+
+  /* Allow wrapped, readable >=42px touch-friendly action buttons inside table cards */
+  html body :is(.app-shell, .user-portal, body) .table-wrap tbody td[data-label="Actions"] .exec-action-group,
+  html body :is(.app-shell, .user-portal, body) .table-wrap tbody td[data-label="Actions"] .team-action-btns,
+  html body :is(.app-shell, .user-portal, body) .table-wrap tbody td[data-label="Actions"] .complaint-actions-grid,
+  html body :is(.app-shell, .user-portal, body) .table-wrap tbody td[data-label="Actions"] .activation-row-actions,
+  html body :is(.app-shell, .user-portal, body) .table-wrap tbody td[data-label="Actions"] .card-actions,
+  html body :is(.app-shell, .user-portal, body) .table-wrap tbody td[data-label="Actions"] > div{
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+  html body :is(.app-shell, .user-portal, body) .table-wrap tbody td[data-label="Actions"] .exec-action-group > *,
+  html body :is(.app-shell, .user-portal, body) .table-wrap tbody td[data-label="Actions"] .team-action-btns > *,
+  html body :is(.app-shell, .user-portal, body) .table-wrap tbody td[data-label="Actions"] .complaint-actions-grid > *,
+  html body :is(.app-shell, .user-portal, body) .table-wrap tbody td[data-label="Actions"] .activation-row-actions > *,
+  html body :is(.app-shell, .user-portal, body) .table-wrap tbody td[data-label="Actions"] .card-actions > *,
+  html body :is(.app-shell, .user-portal, body) .table-wrap tbody td[data-label="Actions"] > div > *{
+    flex: 1 1 116px !important;
+    width: auto !important;
+    min-width: 0 !important;
+  }
+  html body :is(.app-shell, .user-portal, body) .table-wrap tbody td[data-label="Actions"] button,
+  html body :is(.app-shell, .user-portal, body) .table-wrap tbody td[data-label="Actions"] a,
+  html body :is(.app-shell, .user-portal, body) .table-wrap tbody td[data-label="Actions"] .row-menu-toggle{
+    min-height: 42px !important;
+    height: auto !important;
+    max-height: none !important;
+    padding: 8px 10px !important;
+    white-space: normal !important;
+    line-height: 1.25 !important;
+    font-size: 13px !important;
+  }
+}
+
+@media (max-width: 640px){
+  /* Profile Modal as a clean full-width bottom sheet on mobile */
+  html body .modal.profile-modal,
+  html body .profile-modal{
+    width: 100% !important;
+    max-width: 100vw !important;
+    max-height: 92dvh !important;
+    margin-top: auto !important;
+    border-radius: 22px 22px 0 0 !important;
+  }
+  html body .profile-modal .modal-header,
+  html body .profile-modal .profile-modal-header{
+    padding: 16px 16px 12px !important;
+  }
+  html body .profile-editor{
+    padding: 14px 16px calc(20px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  html body .profile-id-card{
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 12px !important;
+    padding: 14px !important;
+  }
+  html body .profile-actions .ghost-btn,
+  html body .profile-actions .primary-btn,
+  html body .modal-actions > button{
+    width: 100% !important;
+    min-height: 44px !important;
+    height: auto !important;
+  }
+  html body .modal-actions{
+    flex-direction: column-reverse !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+  }
+
+  /* Citizen complaint filter bar & status stepper cleanly stacked on narrow screens */
+  html body .user-portal .user-complaint-filterbar{
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+  html body .user-portal .user-complaint-card .complaint-status-stepper{
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+  }
+  html body .user-portal .user-complaint-card .complaint-status-step small{
+    font-size: 10px !important;
+    text-align: center !important;
+    line-height: 1.2 !important;
+  }
+  html body .team-kpi-grid,
+  html body .team-kpi-grid.team-kpi-3{
+    grid-template-columns: 1fr !important;
+  }
+  html body .civic-health-emergency-bar{
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+  html body .emergency-bar-actions{
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+}
+
 
 
 

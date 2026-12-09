@@ -219,7 +219,8 @@ export default function Deaths() {
     const dateVal = r => (dateType === 'tenth' ? r.tenthDay : r.dateOfDeath);
 
     if (filterMode === 'latest') {
-      return sorted;
+      const limitCount = Number(windowKey.replace('latest', '')) || 25;
+      return sorted.slice(0, limitCount);
     }
     if (filterMode === 'custom') {
       return sorted.filter(r => {
@@ -322,7 +323,7 @@ export default function Deaths() {
       <ErrorBox error={error} />
 
       {/* KPI Overview Cards (Strictly 3 clean cards) */}
-      <div className="team-kpi-grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
+      <div className="team-kpi-grid team-kpi-3">
         <div className="team-kpi-card">
           <div className="team-kpi-icon red">
             <HeartIcon size={20} />
@@ -477,7 +478,7 @@ export default function Deaths() {
           <button
             type="button"
             className="small-btn"
-            disabled={!search && filterMode === 'latest' && recordStatus === 'ACTIVE' && !fromDate && !toDate}
+            disabled={!search && filterMode === 'latest' && recordStatus === 'ACTIVE' && dateType === 'death' && !fromDate && !toDate && windowKey === 'latest25'}
             onClick={() => {
               setSearch('');
               setFilterMode('latest');
@@ -487,7 +488,7 @@ export default function Deaths() {
               setToDate('');
               setWindowKey('latest25');
             }}
-            style={{ height: '32px', minHeight: '32px', padding: '0 14px', fontSize: '12.5px' }}
+            style={{ height: '36px', minHeight: '36px', padding: '0 14px', fontSize: '12.5px' }}
           >
             Reset Filters
           </button>

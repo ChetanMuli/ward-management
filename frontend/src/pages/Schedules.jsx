@@ -111,6 +111,7 @@ export default function Schedules() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [filter, setFilter] = useState('today');
+  const [statusFilter, setStatusFilter] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
@@ -128,6 +129,14 @@ export default function Schedules() {
   const [pdfBusy, setPdfBusy] = useState(false);
   const [assignModal, setAssignModal] = useState({ open: false, item: null, assignTo: 'EMPLOYEE', assignedEmployeeUserId: '' });
   const [assigning, setAssigning] = useState(false);
+
+  const visibleSchedules = useMemo(() => {
+    if (!statusFilter) return schedules;
+    if (statusFilter === 'OVERDUE') {
+      return schedules.filter(item => item.status !== 'COMPLETED' && summary?.todayStr && item.scheduledDate < summary.todayStr);
+    }
+    return schedules.filter(item => (statusFilter === 'COMPLETED' ? item.status === 'COMPLETED' : item.status !== 'COMPLETED'));
+  }, [schedules, statusFilter, summary?.todayStr]);
 
   useEffect(() => {
     if (employee) {
@@ -463,28 +472,49 @@ export default function Schedules() {
           />
         </div>
 
-        <div className="sched-search-wrap">
+        <div className="sched-search-wrap" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
           <input
             type="search"
             className="sched-search"
+            style={{ flex: '1 1 220px', minWidth: '0' }}
             placeholder="Search work, place or notes"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
+          <select
+            className="exec-filter-select"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            aria-label="Schedule status filter"
+          >
+            <option value="">All status</option>
+            <option value="PENDING">Pending</option>
+            <option value="COMPLETED">Completed</option>
+            <option value="OVERDUE">Overdue</option>
+          </select>
+          {(search || statusFilter || selectedNagarId || filter !== 'today') && (
+            <button
+              type="button"
+              className="exec-filter-chip"
+              onClick={() => { setSearch(''); setStatusFilter(''); setSelectedNagarId(''); setFilter('today'); setPage(1); }}
+            >
+              ✕ Reset
+            </button>
+          )}
         </div>
 
         <div className="sched-list-wrap">
           {loading ? (
             <Loading label="Loading schedule…" />
-          ) : schedules.length === 0 ? (
+          ) : visibleSchedules.length === 0 ? (
             <div className="schedule-empty-state">
               <h4>No work in this view</h4>
-              <p>Add a visit, meeting or assigned task for the selected period.</p>
+              <p>Add a visit, meeting or assigned task for the selected period or clear filters.</p>
               <button type="button" className="primary-btn" onClick={openAdd}>+ Add work</button>
             </div>
           ) : (
             <div className="sched-list">
-              {schedules.map((item) => {
+              {visibleSchedules.map((item) => {
                 const done = item.status === 'COMPLETED';
                 const overdue = !done && summary?.todayStr && item.scheduledDate < summary.todayStr;
                 return (

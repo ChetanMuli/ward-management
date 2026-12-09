@@ -869,7 +869,7 @@ export default function Complaints() {
         <Empty>No complaints match the selected filters.</Empty>
       ) : (
         <div className="panel table-wrap">
-          <table style={{ tableLayout: 'auto', minWidth: '1280px', width: '100%' }}>
+          <table className="complaints-table" style={{ tableLayout: 'auto', width: '100%' }}>
             <thead>
               <tr>
                 <th style={{ width: '175px', minWidth: '175px' }}>Complaint #</th>

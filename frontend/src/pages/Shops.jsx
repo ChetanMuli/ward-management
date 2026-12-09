@@ -513,6 +513,20 @@ export default function Shops() {
                 <option value="OTHER">{isMr ? 'इतर (Other)' : 'Other'}</option>
               </select>
             </div>
+
+            {hasActiveFilters && (
+              <button
+                type="button"
+                className="exec-filter-chip"
+                onClick={() => {
+                  setFilters({ search: '', kind: '', ownership: '', areaId: '' });
+                  setPage(1);
+                }}
+                title={isMr ? 'सर्व फिल्टर्स रीसेट करा' : 'Reset all filters'}
+              >
+                ✕ {isMr ? 'रीसेट' : 'Reset'}
+              </button>
+            )}
           </div>
         </div>
       </div>

@@ -19,6 +19,7 @@ export default function Gallery() {
   const [portalGallery, setPortalGallery] = useState(() => _galleryCache?.portalGallery ?? null);
   const [loading, setLoading] = useState(() => !_galleryCache);
   const [activeFilter, setActiveFilter] = useState('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
   const [lightboxIndex, setLightboxIndex] = useState(null);
 
   useEffect(() => {
@@ -113,11 +114,40 @@ export default function Gallery() {
     return base;
   }, [isMr, ward, portalGallery]);
 
+  const categoryCounts = useMemo(() => {
+    const counts = { ALL: galleryItems.length, PHOTOS: 0, VIDEOS: 0 };
+    for (const item of galleryItems) {
+      const isVid = item.type === 'video' || !!item.videoUrl || (item.category || '').toUpperCase() === 'VIDEOS';
+      if (isVid) counts.VIDEOS += 1;
+      else counts.PHOTOS += 1;
+      const cat = (item.category || '').toUpperCase();
+      if (cat && cat !== 'VIDEOS') counts[cat] = (counts[cat] || 0) + 1;
+    }
+    return counts;
+  }, [galleryItems]);
+
   const filteredGallery = useMemo(() => {
-    if (activeFilter === 'ALL') return galleryItems;
-    if (activeFilter === 'VIDEOS') return galleryItems.filter(item => item.type === 'video' || !!item.videoUrl || (item.category || '').toUpperCase() === 'VIDEOS');
-    return galleryItems.filter(item => (item.category || '').toUpperCase() === activeFilter);
-  }, [galleryItems, activeFilter]);
+    const q = searchQuery.trim().toLowerCase();
+    return galleryItems.filter(item => {
+      const isVid = item.type === 'video' || !!item.videoUrl || (item.category || '').toUpperCase() === 'VIDEOS';
+      if (activeFilter === 'VIDEOS' && !isVid) return false;
+      if (activeFilter === 'PHOTOS' && isVid) return false;
+      if (activeFilter !== 'ALL' && activeFilter !== 'VIDEOS' && activeFilter !== 'PHOTOS') {
+        if ((item.category || '').toUpperCase() !== activeFilter) return false;
+      }
+      if (q) {
+        const hay = [item.title, item.titleEn, item.description, item.descriptionEn, item.location, item.categoryLabel, item.categoryLabelEn]
+          .map(v => String(v || '').toLowerCase())
+          .join(' ');
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [galleryItems, activeFilter, searchQuery]);
+
+  useEffect(() => {
+    setLightboxIndex(null);
+  }, [activeFilter, searchQuery]);
 
   const activeLightboxItem = lightboxIndex !== null ? filteredGallery[lightboxIndex] : null;
 
@@ -177,9 +207,35 @@ export default function Gallery() {
         </div>
       </section>
 
+      <div className="civic-dir-toolbar gallery-toolbar">
+        <div className="civic-dir-search">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={isMr ? 'विकास काम, ठिकाण किंवा प्रकार शोधा…' : 'Search works, location, category…'}
+            aria-label={isMr ? 'गॅलरी शोधा' : 'Search gallery'}
+          />
+        </div>
+        {(searchQuery || activeFilter !== 'ALL') && (
+          <button
+            type="button"
+            className="civic-dir-reset"
+            onClick={() => { setSearchQuery(''); setActiveFilter('ALL'); }}
+          >
+            {isMr ? 'रीसेट' : 'Reset'}
+          </button>
+        )}
+      </div>
+
       <div className="nagar-gallery-filters gallery-filters-below">
           {[
             { id: 'ALL', label: isMr ? 'सर्व उपक्रम' : 'All Works' },
+            { id: 'PHOTOS', label: isMr ? 'फोटो' : 'Photos' },
             { id: 'VIDEOS', label: isMr ? 'व्हिडीओ' : 'Videos' },
             { id: 'LEADERSHIP', label: isMr ? 'लोकप्रतिनिधी' : 'Leadership' },
             { id: 'DEVELOPMENT', label: isMr ? 'विकास व रस्ते' : 'Infra & Roads' },
@@ -188,6 +244,7 @@ export default function Gallery() {
             { id: 'SOCIAL', label: isMr ? 'पर्यावरण व सामाजिक' : 'Social & Green' },
           ].map((cat) => {
             const active = activeFilter === cat.id;
+            const count = categoryCounts[cat.id] || 0;
             return (
               <button
                 key={cat.id}
@@ -195,7 +252,8 @@ export default function Gallery() {
                 className={`nagar-filter-pill ${active ? 'active' : ''}`}
                 onClick={() => setActiveFilter(cat.id)}
               >
-                {cat.label}
+                <span>{cat.label}</span>
+                {count > 0 && <span className="pill-count">{count}</span>}
               </button>
             );
           })}

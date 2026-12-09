@@ -44,7 +44,7 @@ const navSections=[
   ['/houses','Houses','⌂','HOUSES'],
   ['/families','Families',<UsersIcon key="fam-icon" size={15} />,'FAMILIES'],
   ['/shops','Shops & Offices','▣','SHOPS'],
-  ['/hospitals','Hospitals','✚','HOSPITALS'],
+  ['/hospitals','Hospitals & Medicals','✚','HOSPITALS'],
   ['/medicals', 'Medical Stores', <MedicalIcon key="med-icon" size={15} />, 'MEDICALS'],
   ['/people','All Citizens','●','PEOPLE'],
   ['/voters','Voter / Non-Voter','✓','VOTERS'],
@@ -78,9 +78,9 @@ const navSections=[
   ['/recycle-bin','Recycle Bin','♻','RECYCLE']
  ]}
 ];
-const mrNav={'Daily Schedule':'दैनिक वेळापत्रक','All chat & Groups':'ऑल चॅट व गट','Groups & Chat':'गट व चॅट',Dashboard:'डॅशबोर्ड','Wards & Areas':'वॉर्ड व परिसर','Ward Information':'वॉर्डची संपूर्ण माहिती','Nagarsevak & Employees':'नगरसेवक व कर्मचारी','Nagarsevak / Emp':'नगरसेवक / कर्मचारी','Ward activation':'वॉर्ड सक्रियता','Active Nagarsevak panels':'सक्रिय नगरसेवक पॅनेल','Nagarsevak subscriptions':'नगरसेवक सदस्यता','Community Members':'समुदाय सदस्य','Registered Users':'नोंदणीकृत वापरकर्ते','Resident registration':'नागरिक नोंदणी','Sub Master Admins':'सब मास्टर अ‍ॅडमिन','Houses':'घरे','Families':'कुटुंबे','Shops & Offices':'दुकाने व कार्यालये',Hospitals:'हॉस्पिटल्स','Medical Stores':'मेडिकल स्टोअर्स','All Citizens':'सर्व नागरिक','Voter / Non-Voter':'मतदार / अमतदार','Government Voter Lists':'शासकीय मतदार यादी','Election Data':'निवडणूक माहिती','Birthdays':'वाढदिवस','18+ Follow-up':'१८+ फॉलो-अप','Death Records':'मृत्यू नोंद','Complaints':'तक्रारी','Schemes & Benefits':'योजना व लाभ','Reports & Export':'अहवाल व एक्सपोर्ट','Audit Logs':'ऑडिट लॉग','Ward Updates & Events':'वॉर्ड अपडेट्स व कार्यक्रम','All Ward Updates':'सर्व वॉर्ड अपडेट्स','New Update / Event':'नवीन अपडेट / कार्यक्रम','Recycle Bin':'रिसायकल बिन',Gallery:'गॅलरी','Ward Gallery':'प्रभाग विकास गॅलरी','Portal Management':'पोर्टल व्यवस्थापन'};
+const mrNav={'Daily Schedule':'दैनिक वेळापत्रक','All chat & Groups':'ऑल चॅट व गट','Groups & Chat':'गट व चॅट',Dashboard:'डॅशबोर्ड','Wards & Areas':'वॉर्ड व परिसर','Ward Information':'वॉर्डची संपूर्ण माहिती','Nagarsevak & Employees':'नगरसेवक व कर्मचारी','Nagarsevak / Emp':'नगरसेवक / कर्मचारी','Ward activation':'वॉर्ड सक्रियता','Active Nagarsevak panels':'सक्रिय नगरसेवक पॅनेल','Nagarsevak subscriptions':'नगरसेवक सदस्यता','Community Members':'समुदाय सदस्य','Registered Users':'नोंदणीकृत वापरकर्ते','Resident registration':'नागरिक नोंदणी','Sub Master Admins':'सब मास्टर अ‍ॅडमिन','Houses':'घरे','Families':'कुटुंबे','Shops & Offices':'दुकाने व कार्यालये','Hospitals & Medicals':'हॉस्पिटल्स व मेडिकल',Hospitals:'हॉस्पिटल्स व मेडिकल','Medical Stores':'मेडिकल स्टोअर्स','All Citizens':'सर्व नागरिक','Voter / Non-Voter':'मतदार / अमतदार','Government Voter Lists':'शासकीय मतदार यादी','Election Data':'निवडणूक माहिती','Birthdays':'वाढदिवस','18+ Follow-up':'१८+ फॉलो-अप','Death Records':'मृत्यू नोंद','Complaints':'तक्रारी','Schemes & Benefits':'योजना व लाभ','Reports & Export':'अहवाल व एक्सपोर्ट','Audit Logs':'ऑडिट लॉग','Ward Updates & Events':'वॉर्ड अपडेट्स व कार्यक्रम','All Ward Updates':'सर्व वॉर्ड अपडेट्स','New Update / Event':'नवीन अपडेट / कार्यक्रम','Recycle Bin':'रिसायकल बिन',Gallery:'गॅलरी','Ward Gallery':'प्रभाग विकास गॅलरी','Portal Management':'पोर्टल व्यवस्थापन'};
 const pageTitles={
- '/': 'Dashboard','/login':'Resident login','/register':'Resident registration','/admin':'Admin login','/dashboard':'Dashboard','/schedules':'Daily Schedule & Action Plan','/wards':'Wards & Areas','/ward-information':'Ward Information','/portal-management':'Portal Management','/staff':'Nagarsevak & Employees','/ward-activation':'Ward activation','/active-panels':'Active Nagarsevak panels','/nagarsevak-subscriptions':'Nagarsevak subscriptions','/stakeholders':'Community Members','/users':'Registered Ward Users','/sub-admins':'Sub Master Admins','/houses':'Houses','/families':'Families','/shops':'Shops & Offices','/hospitals':'Hospitals','/medicals':'Medical Stores','/people':'All Citizens','/voters':'Voter / Non-Voter','/government-voter-lists':'Government Voter Lists','/election-data':'Election Data','/ward-updates':'Ward Updates & Events','/ward-updates/new':'Create Ward Update / Event','/birthdays':'Birthdays','/follow-up-18':'18+ Follow-up','/deaths':'Death Records','/complaints':'Complaints','/schemes':'Schemes & Benefits','/reports':'Reports & Export','/groups':'All chat & Groups','/recycle-bin':'Recycle Bin', '/gallery':'Ward Development Gallery','/support':'Support','/resident-registration':'Resident registration'
+ '/': 'Dashboard','/login':'Resident login','/register':'Resident registration','/admin':'Admin login','/dashboard':'Dashboard','/schedules':'Daily Schedule & Action Plan','/wards':'Wards & Areas','/ward-information':'Ward Information','/portal-management':'Portal Management','/staff':'Nagarsevak & Employees','/ward-activation':'Ward activation','/active-panels':'Active Nagarsevak panels','/nagarsevak-subscriptions':'Nagarsevak subscriptions','/stakeholders':'Community Members','/users':'Registered Ward Users','/sub-admins':'Sub Master Admins','/houses':'Houses','/families':'Families','/shops':'Shops & Offices','/hospitals':'Hospitals & Medicals','/medicals':'Medical Stores','/people':'All Citizens','/voters':'Voter / Non-Voter','/government-voter-lists':'Government Voter Lists','/election-data':'Election Data','/ward-updates':'Ward Updates & Events','/ward-updates/new':'Create Ward Update / Event','/birthdays':'Birthdays','/follow-up-18':'18+ Follow-up','/deaths':'Death Records','/complaints':'Complaints','/schemes':'Schemes & Benefits','/reports':'Reports & Export','/groups':'All chat & Groups','/recycle-bin':'Recycle Bin', '/gallery':'Ward Development Gallery','/support':'Support','/resident-registration':'Resident registration'
 };
 const mrPageTitles={
  '/': 'डॅशबोर्ड',
@@ -105,7 +105,7 @@ const mrPageTitles={
  '/houses': 'घरे',
  '/families': 'कुटुंबे',
  '/shops': 'दुकाने व कार्यालये',
- '/hospitals': 'हॉस्पिटल्स',
+ '/hospitals': 'हॉस्पिटल्स व मेडिकल',
   '/medicals': 'मेडिकल स्टोअर्स',
  '/people': 'सर्व नागरिक',
  '/voters': 'मतदार / अमतदार',
@@ -461,7 +461,7 @@ function CitizenShell({children}){
       </button>
       <button className={`user-nav-link ${location.pathname.startsWith('/hospitals') || location.pathname.startsWith('/medicals') ? 'active' : ''}`} onClick={() => go('/hospitals')}>
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z"/><path d="M12 8v8"/><path d="M8 12h8"/></svg>
-        <span className="user-nav-link-text">{language === 'mr' ? 'हॉस्पिटल्स व मेडिकल' : 'Hospitals & Medical'}</span>
+        <span className="user-nav-link-text">{language === 'mr' ? 'हॉस्पिटल्स व मेडिकल' : 'Hospitals & Medicals'}</span>
       </button>
       <button className={`user-nav-link ${location.pathname.startsWith('/my-complaints')?'active':''}`} onClick={()=>go('/my-complaints')}>
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="m9 14 2 2 4-4"/></svg>
@@ -556,7 +556,7 @@ function CitizenShell({children}){
       <span>{mobileNav?(language==='mr'?'बंद':'Close'):(language==='mr'?'अधिक':'More')}</span>
     </button>
   </nav>
-  {mobileNav&&<><div className="user-mobile-scrim" onPointerDown={(e)=>{e.stopPropagation();setMobileNav(false)}} onClick={(e)=>{e.stopPropagation();setMobileNav(false)}}/><div className="user-quick-menu-popover" role="menu" onPointerDown={(e)=>e.stopPropagation()}><div className="user-quick-menu-header"><ProfileAvatar name={user?.name} photo={user?.photo} size="sm"/><div className="user-quick-menu-user"><strong>{user?.name||'Citizen'}</strong><span>{user?.email||user?.mobile||'Registered resident'}</span><small>{user?.ward?formatWardLabel(user.ward):'Ward Citizen'}</small></div><button type="button" className="user-quick-close-btn" onClick={()=>setMobileNav(false)} aria-label={language==='mr'?'मेनू बंद करा':'Close menu'}>✕</button></div><div className="user-quick-menu-links"><button type="button" className={`user-quick-menu-item ${location.pathname.startsWith('/ward-updates')?'active':''}`} onClick={()=>go('/ward-updates')}><span className="quick-text">{language==='mr'?'वॉर्ड अपडेट्स':'Updates & Events'}</span></button><button type="button" className={`user-quick-menu-item ${location.pathname.startsWith('/schemes')?'active':''}`} onClick={()=>go('/schemes')}><span className="quick-text">{language==='mr'?'शासकीय योजना':'Government Schemes'}</span></button><button type="button" className={`user-quick-menu-item ${location.pathname.startsWith('/hospitals')?'active':''}`} onClick={()=>go('/hospitals')}><span className="quick-text">{language==='mr'?'हॉस्पिटल्स':'Hospitals'}</span></button><button type="button" className="user-quick-menu-item" onClick={()=>{setMobileNav(false);setAccountOpen(true)}}><span className="quick-text">{language==='mr'?'माझे प्रोफाइल':'My profile'}</span></button><button type="button" className="user-quick-menu-item" onClick={()=>{setMobileNav(false);window.dispatchEvent(new CustomEvent('ward:open-panel-picker'));}}><span className="quick-text">{language==='mr'?'नगरसेवक पॅनेल बदला':'Switch Nagarsevak panel'}</span></button><button type="button" className={`user-quick-menu-item ${location.pathname.startsWith('/support')?'active':''}`} onClick={()=>go('/support')}><span className="quick-text">{language==='mr'?'सपोर्ट':'Support'}</span></button><button type="button" className="user-quick-menu-item user-quick-signout" onClick={()=>{setMobileNav(false);logout()}}><span className="quick-text">{language==='mr'?'साइन आउट':'Sign out'}</span></button></div></div></>}
+  {mobileNav&&<><div className="user-mobile-scrim" onPointerDown={(e)=>{e.stopPropagation();setMobileNav(false)}} onClick={(e)=>{e.stopPropagation();setMobileNav(false)}}/><div className="user-quick-menu-popover" role="menu" onPointerDown={(e)=>e.stopPropagation()}><div className="user-quick-menu-header"><ProfileAvatar name={user?.name} photo={user?.photo} size="sm"/><div className="user-quick-menu-user"><strong>{user?.name||'Citizen'}</strong><span>{user?.email||user?.mobile||'Registered resident'}</span><small>{user?.ward?formatWardLabel(user.ward):'Ward Citizen'}</small></div><button type="button" className="user-quick-close-btn" onClick={()=>setMobileNav(false)} aria-label={language==='mr'?'मेनू बंद करा':'Close menu'}>✕</button></div><div className="user-quick-menu-links"><button type="button" className={`user-quick-menu-item ${location.pathname.startsWith('/ward-updates')?'active':''}`} onClick={()=>go('/ward-updates')}><span className="quick-text">{language==='mr'?'वॉर्ड अपडेट्स':'Updates & Events'}</span></button><button type="button" className={`user-quick-menu-item ${location.pathname.startsWith('/schemes')?'active':''}`} onClick={()=>go('/schemes')}><span className="quick-text">{language==='mr'?'शासकीय योजना':'Government Schemes'}</span></button><button type="button" className={`user-quick-menu-item ${location.pathname.startsWith('/hospitals')||location.pathname.startsWith('/medicals')?'active':''}`} onClick={()=>go('/hospitals')}><span className="quick-text">{language==='mr'?'हॉस्पिटल्स व मेडिकल':'Hospitals & Medicals'}</span></button><button type="button" className="user-quick-menu-item" onClick={()=>{setMobileNav(false);setAccountOpen(true)}}><span className="quick-text">{language==='mr'?'माझे प्रोफाइल':'My profile'}</span></button><button type="button" className="user-quick-menu-item" onClick={()=>{setMobileNav(false);window.dispatchEvent(new CustomEvent('ward:open-panel-picker'));}}><span className="quick-text">{language==='mr'?'नगरसेवक पॅनेल बदला':'Switch Nagarsevak panel'}</span></button><button type="button" className={`user-quick-menu-item ${location.pathname.startsWith('/support')?'active':''}`} onClick={()=>go('/support')}><span className="quick-text">{language==='mr'?'सपोर्ट':'Support'}</span></button><button type="button" className="user-quick-menu-item user-quick-signout" onClick={()=>{setMobileNav(false);logout()}}><span className="quick-text">{language==='mr'?'साइन आउट':'Sign out'}</span></button></div></div></>}
   {noteToast&&<div className={`global-toast ${noteToast.type==='error'?'global-toast-error':'global-toast-success'}`} role={noteToast.type==='error'?'alert':'status'}><div><strong>{noteToast.title}</strong><div>{noteToast.message}</div></div><button type="button" onClick={()=>setNoteToast(null)} aria-label="Close">×</button></div>}
   {welcome&&<div className="global-toast global-toast-success user-welcome-toast" role="status"><div><strong>{language==='mr'?'यशस्वी':'Success'}</strong><div>{language==='mr'?`पुन्हा स्वागत आहे, ${user?.name||'वापरकर्ता'}`:`Welcome back, ${user?.name||'User'}`}</div></div><button type="button" onClick={()=>setWelcome(false)} aria-label="Close">×</button></div>}
   <NagarsevakPanelPicker
@@ -582,6 +582,7 @@ function CitizenShell({children}){
 
 function ProfileEditor({user,role,onClose,onSaved}){
  const [form,setForm]=useState({name:String(user?.name||'').trim(),email:String(user?.email||'').trim(),mobile:String(user?.mobile||'').replace(/\D/g,'').slice(0,10),currentPassword:'',password:'',confirmPassword:'',photo:user?.photo||''});
+ const [showPw,setShowPw]=useState({cur:false,nw:false,cf:false});
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
  useEffect(()=>{
   api.me().then(r=>{
@@ -594,8 +595,10 @@ function ProfileEditor({user,role,onClose,onSaved}){
   try{
    const payload={name:form.name.trim(),email:form.email.trim(),mobile:form.mobile.trim(),photo:form.photo||null};
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)) throw new Error('Please enter a valid email address.');
+   if(payload.mobile && !/^\d{10}$/.test(payload.mobile)) throw new Error('Mobile number must be exactly 10 digits.');
    if(form.password){
     if(!form.currentPassword) throw new Error('Please enter your current password.');
+    if(form.password.length<8) throw new Error('New password must be at least 8 characters.');
     if(form.password!==form.confirmPassword) throw new Error('New password and confirm password do not match.');
    }
    const r=await api.updateProfile(payload);
@@ -611,6 +614,17 @@ function ProfileEditor({user,role,onClose,onSaved}){
  const roleLabel=prettyRole(role||user?.role||user?.roleName, isMr?'mr':'en');
  const wardText=user?.ward?formatWardLabel(user.ward):((user?.wardIds||[]).length?`${user.wardIds.length} ${isMr?'नियुक्त वॉर्ड':'assigned wards'}`:(isMr?'सर्व वॉर्ड':'All wards'));
  const wardDetail=user?.ward?.name?`${wardText} · ${user.ward.name}`:wardText;
+ const pwField=(key,label,val,onChange,auto,req,minLen)=>(
+  <label className="profile-pw-label">
+   <span>{label}</span>
+   <span className="profile-pw-input-wrap">
+    <input type={showPw[key]?'text':'password'} autoComplete={auto} required={req} minLength={minLen} value={val} onChange={onChange} placeholder={minLen?(isMr?'किमान ८ अक्षरे':'Min 8 characters'):'••••••••'}/>
+    <button type="button" className="profile-pw-toggle" onClick={()=>setShowPw(p=>({...p,[key]:!p[key]}))} aria-label={showPw[key]?'Hide password':'Show password'}>
+     {showPw[key] ? '🙈' : '👁'}
+    </button>
+   </span>
+  </label>
+ );
  return (
   <div className="profile-editor">
    {error&&<div className="error-inline">{error}</div>}
@@ -618,18 +632,22 @@ function ProfileEditor({user,role,onClose,onSaved}){
     <section className="profile-id-card">
      <FaceAvatar name={form.name||user?.name} photo={form.photo} className="profile-hero-face"/>
      <div className="profile-hero-copy">
-      <strong>{form.name||user?.name||(isMr?'तुमचे प्रोफाइल':'Your profile')}</strong>
+      <div className="profile-hero-name-row">
+       <strong>{form.name||user?.name||(isMr?'तुमचे प्रोफाइल':'Your profile')}</strong>
+       <span className="profile-status-dot" title="Active">{isMr?'सक्रिय':'Active'}</span>
+      </div>
       <div className="profile-hero-pills">
        <span className="profile-role-pill">{roleLabel}</span>
        {wardText ? <span className="profile-ward-pill">{wardText}</span> : null}
+       {user?.employeeProfile?.designation ? <span className="profile-ward-pill">{user.employeeProfile.designation}</span> : null}
       </div>
-      <small>{form.email||user?.email||'—'}</small>
+      <small>{[form.email||user?.email, form.mobile||user?.mobile].filter(Boolean).join(' · ') || '—'}</small>
      </div>
     </section>
     <section className="profile-card">
      <header className="profile-card-head">
       <span>{isMr?'प्रोफाइल फोटो':'Profile photo'}</span>
-      <p>{isMr?'तुमच्या प्रोफाइल आणि डॅशबोर्डवर दिसणारा फोटो जोडा किंवा बदला.':'Add, change, or remove the photo shown on your account and header.'}</p>
+      <p>{isMr?'तुमच्या प्रोफाइल आणि डॅशबोर्डवर दिसणारा फोटो जोडा किंवा बदला.':'Add, crop, change, or remove the photo shown on your account and header.'}</p>
      </header>
      <CirclePhotoField label="" name={form.name||user?.name} value={form.photo} onChange={v=>setForm(f=>({...f,photo:v}))}/>
     </section>
@@ -646,13 +664,13 @@ function ProfileEditor({user,role,onClose,onSaved}){
     </section>
     <section className="profile-card">
      <header className="profile-card-head">
-      <span>{isMr?'सुरक्षा':'Security'}</span>
+      <span>{isMr?'सुरक्षा व पासवर्ड':'Security & password'}</span>
       <p>{isMr?'सध्याचा पासवर्ड ठेवण्यासाठी रिक्त ठेवा. नवीन पासवर्ड किमान ८ अक्षरांचा असावा.':'Leave blank to keep your current password. New password must be at least 8 characters.'}</p>
      </header>
      <div className="profile-fields">
-      <label>{isMr?'सध्याचा पासवर्ड':'Current password'}<input type="password" autoComplete="current-password" required={Boolean(form.password)} value={form.currentPassword} onChange={e=>setForm({...form,currentPassword:e.target.value})}/></label>
-      <label>{isMr?'नवीन पासवर्ड':'New password'}<input type="password" minLength="8" autoComplete="new-password" value={form.password} onChange={e=>setForm({...form,password:e.target.value})}/></label>
-      <label>{isMr?'पासवर्ड पुष्टी करा':'Confirm password'}<input type="password" minLength="8" autoComplete="new-password" value={form.confirmPassword} onChange={e=>setForm({...form,confirmPassword:e.target.value})}/></label>
+      {pwField('cur', isMr?'सध्याचा पासवर्ड':'Current password', form.currentPassword, e=>setForm({...form,currentPassword:e.target.value}), 'current-password', Boolean(form.password))}
+      {pwField('nw', isMr?'नवीन पासवर्ड':'New password', form.password, e=>setForm({...form,password:e.target.value}), 'new-password', false, 8)}
+      {pwField('cf', isMr?'पासवर्ड पुष्टी करा':'Confirm password', form.confirmPassword, e=>setForm({...form,confirmPassword:e.target.value}), 'new-password', false, 8)}
      </div>
     </section>
     <section className="profile-card">

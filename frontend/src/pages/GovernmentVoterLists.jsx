@@ -126,11 +126,19 @@ export default function GovernmentVoterLists(){
   }catch(e){setError(e.message)}finally{setBusy(false)}
  }
 
+ const [listSearch,setListSearch]=useState('');
  const visibleLists=useMemo(()=>{
   const list=rows||[];
-  if(!filterWardId) return list;
-  return list.filter(r=>wardKey(r)===String(filterWardId));
- },[rows,filterWardId]);
+  const q=listSearch.trim().toLowerCase();
+  return list.filter(r=>{
+   if(filterWardId&&wardKey(r)!==String(filterWardId)) return false;
+   if(q){
+    const hay=[r.originalFileName,r.fileType,wardLabel(wardKey(r)),r.uploader?.name].map(v=>String(v||'').toLowerCase()).join(' ');
+    if(!hay.includes(q)) return false;
+   }
+   return true;
+  });
+ },[rows,filterWardId,listSearch]);
 
  const preview=useMemo(()=>Array.isArray(detail?.extractedData)?detail.extractedData:[],[detail]);
  const filtered=useMemo(()=>{
@@ -163,9 +171,20 @@ export default function GovernmentVoterLists(){
 
   <section className="panel">
    <div className="panel-title"><div><h3>Lists by ward</h3><span>Open a file to see every extracted name below.</span></div></div>
-   {!nagarsevak&&<div className="filter-toolbar government-voter-filter">
-    <SearchableSelect label="Show ward" value={filterWardId} onChange={v=>{setFilterWardId(v);if(detail&&wardKey(detail)!==String(v)&&v)closeDetails()}} options={[{value:'',label:'None'},...wardOptions.map(w=>({value:String(w.id),label:formatWardLabel(w)}))]} placeholder="None"/>
-   </div>}
+   <div className="filter-toolbar government-voter-filter" style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'end' }}>
+    <label style={{ flex: '1 1 220px', minWidth: '0', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+     <span style={{ fontSize: '12px', fontWeight: 700, color: '#475569' }}>Search lists</span>
+     <input
+      type="search"
+      value={listSearch}
+      onChange={e=>setListSearch(e.target.value)}
+      placeholder="Search file name, ward or uploader…"
+      style={{ minHeight: '38px' }}
+     />
+    </label>
+    {!nagarsevak&&<SearchableSelect label="Show ward" value={filterWardId} onChange={v=>{setFilterWardId(v);if(detail&&wardKey(detail)!==String(v)&&v)closeDetails()}} options={[{value:'',label:'All wards'},...wardOptions.map(w=>({value:String(w.id),label:formatWardLabel(w)}))]} placeholder="All wards"/>}
+    {(listSearch||(!nagarsevak&&filterWardId))&&<button type="button" className="exec-filter-chip" onClick={()=>{setListSearch('');if(!nagarsevak)setFilterWardId('')}}>✕ Clear</button>}
+   </div>
    {rows===null?<Loading/>:!visibleLists.length?<Empty>{filterWardId?'No government voter list is uploaded for this ward yet.':'No government voter lists uploaded yet.'}</Empty>:<div className="table-wrap government-voter-table"><table><thead><tr><th>File</th><th>Ward</th><th>Type</th><th>Extracted</th><th>Uploaded by</th><th>Date</th><th style={{ textAlign: 'center' }}>Actions</th></tr></thead><tbody>{visibleLists.map(r=>{
     const selected=detail?.id===r.id;
     return (

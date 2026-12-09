@@ -1136,6 +1136,7 @@ export default function Birthdays() {
   const [customFrom, setCustomFrom] = useState(saved.customFrom || '');
   const [customTo, setCustomTo] = useState(saved.customTo || '');
   const [search, setSearch] = useState('');
+  const [areaFilter, setAreaFilter] = useState('');
 
   useEffect(() => {
     try {
@@ -1209,9 +1210,21 @@ export default function Birthdays() {
     };
   }, [wardScopedRows]);
 
-  // Search filtering
+  const areaOptions = useMemo(() => {
+    const map = new Map();
+    for (const r of wardScopedRows) {
+      const a = r.person?.family?.house?.area;
+      if (a?.id && a?.name) map.set(String(a.id), a.name);
+    }
+    return [...map.entries()].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label));
+  }, [wardScopedRows]);
+
+  // Search & Area filtering
   const visible = useMemo(() => {
     let list = wardScopedRows;
+    if (areaFilter) {
+      list = list.filter(r => String(r.person?.family?.house?.area?.id || '') === String(areaFilter));
+    }
     if (search.trim()) {
       const q = search.trim().toLowerCase();
       list = list.filter(r => {
@@ -1224,7 +1237,7 @@ export default function Birthdays() {
       });
     }
     return list;
-  }, [wardScopedRows, search]);
+  }, [wardScopedRows, search, areaFilter]);
 
   return (
     <div className="admin-data-page birthdays-page" style={{ paddingTop: '8px' }}>
@@ -1235,8 +1248,12 @@ export default function Birthdays() {
       <ErrorBox error={error} />
 
       {/* KPI Overview Cards (4 cohesive cards) */}
-      <div className="team-kpi-grid" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', marginBottom: '16px' }}>
-        <div className="team-kpi-card">
+      <div className="team-kpi-grid" style={{ marginBottom: '16px' }}>
+        <div
+          className={`team-kpi-card ${mode === 'upcoming' && windowKey === 'today' ? 'active' : ''}`}
+          style={{ cursor: 'pointer' }}
+          onClick={() => { setMode('upcoming'); setWindowKey('today'); }}
+        >
           <div className="team-kpi-icon red">
             <GiftIcon size={20} />
           </div>
@@ -1246,7 +1263,11 @@ export default function Birthdays() {
           </div>
         </div>
 
-        <div className="team-kpi-card">
+        <div
+          className={`team-kpi-card ${mode === 'upcoming' && windowKey === 'next8' ? 'active' : ''}`}
+          style={{ cursor: 'pointer' }}
+          onClick={() => { setMode('upcoming'); setWindowKey('next8'); }}
+        >
           <div className="team-kpi-icon amber">
             <CalendarIcon size={20} />
           </div>
@@ -1256,7 +1277,11 @@ export default function Birthdays() {
           </div>
         </div>
 
-        <div className="team-kpi-card">
+        <div
+          className={`team-kpi-card ${mode === 'upcoming' && windowKey === 'next30' ? 'active' : ''}`}
+          style={{ cursor: 'pointer' }}
+          onClick={() => { setMode('upcoming'); setWindowKey('next30'); }}
+        >
           <div className="team-kpi-icon blue">
             <HeartIcon size={20} />
           </div>
@@ -1298,6 +1323,22 @@ export default function Birthdays() {
               />
             </div>
           </div>
+
+          {areaOptions.length > 0 && (
+            <div className="prof-filter-field">
+              <label className="prof-filter-label">Colony / Area</label>
+              <select
+                className="prof-filter-select"
+                value={areaFilter}
+                onChange={e => setAreaFilter(e.target.value)}
+              >
+                <option value="">All Colonies / Areas</option>
+                {areaOptions.map(a => (
+                  <option key={a.value} value={a.value}>{a.label}</option>
+                ))}
+              </select>
+            </div>
+          )}
 
           {/* Birthday Scope */}
           <div className="prof-filter-field">
@@ -1370,15 +1411,16 @@ export default function Birthdays() {
           <button
             type="button"
             className="small-btn"
-            disabled={!search && mode === 'upcoming' && windowKey === 'next30' && !customFrom && !customTo}
+            disabled={!search && !areaFilter && mode === 'upcoming' && windowKey === 'next30' && !customFrom && !customTo}
             onClick={() => {
               setSearch('');
+              setAreaFilter('');
               setMode('upcoming');
               setWindowKey('next30');
               setCustomFrom('');
               setCustomTo('');
             }}
-            style={{ height: '32px', minHeight: '32px', padding: '0 14px', fontSize: '12.5px' }}
+            style={{ height: '36px', minHeight: '36px', padding: '0 14px', fontSize: '12.5px' }}
           >
             Reset Filters
           </button>
@@ -1391,7 +1433,7 @@ export default function Birthdays() {
       ) : !visible.length ? (
         <Empty>No birthdays found for the selected ward and filter criteria.</Empty>
       ) : (
-        <div className="birthday-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '16px' }}>
+        <div className="birthday-grid">
           {visible.map(r => {
             const p = r.person || {};
             const f = p.family || {};

@@ -819,7 +819,10 @@ export default function Hospitals({ defaultTab = '' }) {
     search: '',
     type: '',
     status: '',
-    areaId: ''
+    areaId: '',
+    only24x7: false,
+    cashless: false,
+    mappedOnly: false
   });
   const [hospKpis, setHospKpis] = useState({ total: 0, government: 0, private: 0, clinic: 0, mapped: 0 });
   const [hospEdit, setHospEdit] = useState(null);
@@ -843,8 +846,25 @@ export default function Hospitals({ defaultTab = '' }) {
     status: '',
     areaId: '',
     is24x7: false,
-    homeDelivery: false
+    homeDelivery: false,
+    mappedOnly: false
   });
+
+  const filteredHospRows = useMemo(() => {
+    if (!Array.isArray(hospRows)) return hospRows;
+    return hospRows.filter(h => {
+      if (hospFilters.only24x7 && !isHospital24x7(h)) return false;
+      if (hospFilters.cashless && !hasCashlessScheme(h)) return false;
+      if (hospFilters.mappedOnly && !hasCoords(h.latitude, h.longitude)) return false;
+      return true;
+    });
+  }, [hospRows, hospFilters.only24x7, hospFilters.cashless, hospFilters.mappedOnly]);
+
+  const filteredMedRows = useMemo(() => {
+    if (!Array.isArray(medRows)) return medRows;
+    if (!medFilters.mappedOnly) return medRows;
+    return medRows.filter(m => hasCoords(m.latitude, m.longitude));
+  }, [medRows, medFilters.mappedOnly]);
   const [medKpis, setMedKpis] = useState({ total: 0, is24x7: 0, homeDelivery: 0, mapped: 0 });
   const [medEdit, setMedEdit] = useState(null);
   const [medDetail, setMedDetail] = useState(null);
@@ -1222,10 +1242,24 @@ export default function Hospitals({ defaultTab = '' }) {
             <div className="health-quick-filters">
               <button
                 type="button"
-                className={`health-filter-chip ${!hospFilters.type ? 'active' : ''}`}
-                onClick={() => { setHospFilters(f => ({ ...f, type: '' })); setHospPage(1); }}
+                className={`health-filter-chip ${!hospFilters.type && !hospFilters.only24x7 && !hospFilters.cashless ? 'active' : ''}`}
+                onClick={() => { setHospFilters(f => ({ ...f, type: '', only24x7: false, cashless: false })); setHospPage(1); }}
               >
                 {isMr ? 'सर्व आरोग्य केंद्रे' : 'All Facilities'}
+              </button>
+              <button
+                type="button"
+                className={`health-filter-chip ${hospFilters.only24x7 ? 'active' : ''}`}
+                onClick={() => { setHospFilters(f => ({ ...f, only24x7: !f.only24x7 })); setHospPage(1); }}
+              >
+                🚨 {isMr ? '२४x७ आणीबाणी' : '24x7 Emergency'}
+              </button>
+              <button
+                type="button"
+                className={`health-filter-chip ${hospFilters.cashless ? 'active' : ''}`}
+                onClick={() => { setHospFilters(f => ({ ...f, cashless: !f.cashless })); setHospPage(1); }}
+              >
+                🛡️ {isMr ? 'आयुष्मान / कॅशलेस' : 'Cashless / PMJAY'}
               </button>
               <button
                 type="button"
@@ -1273,21 +1307,24 @@ export default function Hospitals({ defaultTab = '' }) {
                   placeholder={isMr ? 'हॉस्पिटलचे नाव, पत्ता, किंवा फोन शोधा…' : 'Search hospitals, address, phone…'}
                 />
               </div>
-              <select
-                className="civic-dir-select"
-                value={hospFilters.type}
-                onChange={e => { setHospFilters(f => ({ ...f, type: e.target.value })); setHospPage(1); }}
-              >
-                <option value="">{isMr ? 'सर्व प्रकार' : 'All types'}</option>
-                {HOSPITAL_TYPES.map(t => (
-                  <option key={t.value} value={t.value}>{isMr ? t.mr : t.en}</option>
-                ))}
-              </select>
-              {(hospSearch || hospFilters.type) && (
+              {filterAreas.length > 0 && (
+                <select
+                  className="civic-dir-select"
+                  value={hospFilters.areaId}
+                  onChange={e => { setHospFilters(f => ({ ...f, areaId: e.target.value })); setHospPage(1); }}
+                  aria-label={isMr ? 'परिसर' : 'Area'}
+                >
+                  <option value="">{isMr ? 'सर्व परिसर' : 'All areas'}</option>
+                  {filterAreas.map(a => (
+                    <option key={a.value} value={a.value}>{a.label}</option>
+                  ))}
+                </select>
+              )}
+              {(hospSearch || hospFilters.type || hospFilters.areaId || hospFilters.only24x7 || hospFilters.cashless) && (
                 <button
                   type="button"
                   className="civic-dir-reset"
-                  onClick={() => { setHospSearch(''); setHospFilters(f => ({ ...f, search: '', type: '' })); setHospPage(1); }}
+                  onClick={() => { setHospSearch(''); setHospFilters(f => ({ ...f, search: '', type: '', areaId: '', only24x7: false, cashless: false, mappedOnly: false })); setHospPage(1); }}
                 >
                   {isMr ? 'रीसेट' : 'Reset'}
                 </button>
@@ -1296,12 +1333,12 @@ export default function Hospitals({ defaultTab = '' }) {
 
             {hospRows === null || hospLoading ? (
               <Loading />
-            ) : !hospRows.length ? (
-              <Empty>{isMr ? 'कोणतेही रुग्णालय सापडले नाही.' : 'No hospitals found in this ward.'}</Empty>
+            ) : !filteredHospRows.length ? (
+              <Empty>{isMr ? 'कोणतेही रुग्णालय सापडले नाही.' : 'No hospitals found matching your filters.'}</Empty>
             ) : (
               <>
                 <div className="civic-hospital-grid hospital-card-grid">
-                  {hospRows.map(h => (
+                  {filteredHospRows.map(h => (
                     <HospitalCard key={h.id} h={h} isMr={isMr} onOpen={setHospDetail} />
                   ))}
                 </div>
@@ -1397,8 +1434,8 @@ export default function Hospitals({ defaultTab = '' }) {
               </button>
             </div>
 
-            <div className="civic-dir-toolbar" style={{ flexWrap: 'wrap', gap: '8px' }}>
-              <div className="civic-dir-search" style={{ minWidth: '220px', flex: '1 1 220px' }}>
+            <div className="civic-dir-toolbar">
+              <div className="civic-dir-search">
                 <SearchIcon size={16} />
                 <input
                   value={medSearch}
@@ -1410,18 +1447,32 @@ export default function Hospitals({ defaultTab = '' }) {
                 className="civic-dir-select"
                 value={medFilters.type}
                 onChange={e => { setMedFilters(f => ({ ...f, type: e.target.value })); setMedPage(1); }}
+                aria-label={isMr ? 'औषध प्रकार' : 'Store type'}
               >
                 <option value="">{isMr ? 'सर्व औषध प्रकार' : 'All store types'}</option>
                 {MEDICAL_TYPES.map(t => (
                   <option key={t.value} value={t.value}>{isMr ? t.mr : t.en}</option>
                 ))}
               </select>
+              {filterAreas.length > 0 && (
+                <select
+                  className="civic-dir-select"
+                  value={medFilters.areaId}
+                  onChange={e => { setMedFilters(f => ({ ...f, areaId: e.target.value })); setMedPage(1); }}
+                  aria-label={isMr ? 'परिसर' : 'Area'}
+                >
+                  <option value="">{isMr ? 'सर्व परिसर' : 'All areas'}</option>
+                  {filterAreas.map(a => (
+                    <option key={a.value} value={a.value}>{a.label}</option>
+                  ))}
+                </select>
+              )}
 
-              {(medSearch || medFilters.type || medFilters.is24x7 || medFilters.homeDelivery) && (
+              {(medSearch || medFilters.type || medFilters.areaId || medFilters.is24x7 || medFilters.homeDelivery) && (
                 <button
                   type="button"
                   className="civic-dir-reset"
-                  onClick={() => { setMedSearch(''); setMedFilters({ search: '', type: '', status: '', areaId: '', is24x7: false, homeDelivery: false }); setMedPage(1); }}
+                  onClick={() => { setMedSearch(''); setMedFilters({ search: '', type: '', status: '', areaId: '', is24x7: false, homeDelivery: false, mappedOnly: false }); setMedPage(1); }}
                 >
                   {isMr ? 'रीसेट' : 'Reset'}
                 </button>
@@ -1430,12 +1481,12 @@ export default function Hospitals({ defaultTab = '' }) {
 
             {medRows === null || medLoading ? (
               <Loading />
-            ) : !medRows.length ? (
-              <Empty>{isMr ? 'कोणतेही मेडिकल स्टोअर सापडले नाही.' : 'No medical stores found in this ward.'}</Empty>
+            ) : !filteredMedRows.length ? (
+              <Empty>{isMr ? 'कोणतेही मेडिकल स्टोअर सापडले नाही.' : 'No medical stores found matching your filters.'}</Empty>
             ) : (
               <>
                 <div className="civic-hospital-grid hospital-card-grid">
-                  {medRows.map(m => (
+                  {filteredMedRows.map(m => (
                     <MedicalCard key={m.id} m={m} isMr={isMr} onOpen={setMedDetail} />
                   ))}
                 </div>
@@ -1658,7 +1709,7 @@ export default function Hospitals({ defaultTab = '' }) {
       />
 
       {/* Admin Tab Switcher */}
-      <div className="hospitals-tabs-nav" style={{ display: 'flex', gap: '10px', margin: '0 0 16px 0', borderBottom: '1px solid #E2E8F0', paddingBottom: '12px' }}>
+      <div className="hospitals-tabs-nav" style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', margin: '0 0 16px 0', borderBottom: '1px solid #E2E8F0', paddingBottom: '12px' }}>
         <button
           type="button"
           onClick={() => switchTab('hospitals')}
@@ -1765,8 +1816,10 @@ export default function Hospitals({ defaultTab = '' }) {
             </div>
 
             <div
-              className="team-kpi-card"
-              title={isMr ? 'जीपीएस स्थान असलेले' : 'GPS mapped locations'}
+              className={`team-kpi-card ${hospFilters.mappedOnly ? 'active' : ''}`}
+              style={{ cursor: 'pointer', transition: 'all 0.15s ease' }}
+              onClick={() => { setHospFilters(f => ({ ...f, mappedOnly: !f.mappedOnly })); setHospPage(1); }}
+              title={isMr ? 'जीपीएस स्थान असलेले' : 'Filter GPS mapped locations'}
             >
               <div className="team-kpi-icon green">
                 <MapPinIcon size={20} />
@@ -1844,13 +1897,13 @@ export default function Hospitals({ defaultTab = '' }) {
                   </select>
                 </div>
 
-                {(hospSearch || hospFilters.type || hospFilters.areaId || hospFilters.status) && (
+                {(hospSearch || hospFilters.type || hospFilters.areaId || hospFilters.status || hospFilters.mappedOnly || hospFilters.only24x7 || hospFilters.cashless) && (
                   <button
                     type="button"
                     className="exec-filter-chip"
                     onClick={() => {
                       setHospSearch('');
-                      setHospFilters({ search: '', type: '', status: '', areaId: '' });
+                      setHospFilters({ search: '', type: '', status: '', areaId: '', only24x7: false, cashless: false, mappedOnly: false });
                       setHospPage(1);
                     }}
                     title={isMr ? 'सर्व फिल्टर्स रीसेट करा' : 'Reset all filters'}
@@ -1864,12 +1917,12 @@ export default function Hospitals({ defaultTab = '' }) {
 
           {hospRows === null || hospLoading ? (
             <Loading />
-          ) : !hospRows.length ? (
-            <Empty>{isMr ? 'कोणतेही रुग्णालय सापडले नाही.' : 'No hospitals found.'}</Empty>
+          ) : !filteredHospRows.length ? (
+            <Empty>{isMr ? 'कोणतेही रुग्णालय सापडले नाही.' : 'No hospitals found matching your filters.'}</Empty>
           ) : (
             <>
               <div className="admin-health-grid">
-                {hospRows.map(h => (
+                {filteredHospRows.map(h => (
                   <AdminHospitalCard
                     key={h.id}
                     h={h}
@@ -1947,8 +2000,10 @@ export default function Hospitals({ defaultTab = '' }) {
             </div>
 
             <div
-              className="team-kpi-card"
-              title={isMr ? 'जीपीएस स्थान असलेले' : 'GPS mapped locations'}
+              className={`team-kpi-card ${medFilters.mappedOnly ? 'active' : ''}`}
+              style={{ cursor: 'pointer', transition: 'all 0.15s ease' }}
+              onClick={() => { setMedFilters(f => ({ ...f, mappedOnly: !f.mappedOnly })); setMedPage(1); }}
+              title={isMr ? 'जीपीएस स्थान असलेले' : 'Filter GPS mapped locations'}
             >
               <div className="team-kpi-icon green">
                 <MapPinIcon size={20} />
@@ -2014,13 +2069,25 @@ export default function Hospitals({ defaultTab = '' }) {
                   </select>
                 </div>
 
-                {(medSearch || medFilters.type || medFilters.areaId) && (
+                <div className="exec-quick-presence">
+                  <select
+                    value={medFilters.status}
+                    onChange={e => setMedFilters(f => ({ ...f, status: e.target.value }))}
+                    className="exec-filter-select"
+                  >
+                    <option value="">{isMr ? 'सर्व स्थिती' : 'All status'}</option>
+                    <option value="ACTIVE">{isMr ? 'सक्रिय' : 'Active'}</option>
+                    <option value="INACTIVE">{isMr ? 'निष्क्रिय' : 'Inactive'}</option>
+                  </select>
+                </div>
+
+                {(medSearch || medFilters.type || medFilters.areaId || medFilters.status || medFilters.is24x7 || medFilters.homeDelivery || medFilters.mappedOnly) && (
                   <button
                     type="button"
                     className="exec-filter-chip"
                     onClick={() => {
                       setMedSearch('');
-                      setMedFilters({ search: '', type: '', status: '', areaId: '', is24x7: false, homeDelivery: false });
+                      setMedFilters({ search: '', type: '', status: '', areaId: '', is24x7: false, homeDelivery: false, mappedOnly: false });
                       setMedPage(1);
                     }}
                     title={isMr ? 'सर्व फिल्टर्स रीसेट करा' : 'Reset all filters'}
@@ -2034,12 +2101,12 @@ export default function Hospitals({ defaultTab = '' }) {
 
           {medRows === null || medLoading ? (
             <Loading />
-          ) : !medRows.length ? (
-            <Empty>{isMr ? 'कोणतेही औषधांचे दुकान सापडले नाही.' : 'No medical stores found.'}</Empty>
+          ) : !filteredMedRows.length ? (
+            <Empty>{isMr ? 'कोणतेही औषधांचे दुकान सापडले नाही.' : 'No medical stores found matching your filters.'}</Empty>
           ) : (
             <>
               <div className="admin-health-grid">
-                {medRows.map(m => (
+                {filteredMedRows.map(m => (
                   <AdminMedicalCard
                     key={m.id}
                     m={m}
