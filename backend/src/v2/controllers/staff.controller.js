@@ -11,6 +11,7 @@ const { allowedWardIds, isWardAllowed } = require('../services/wardScope');
 const { getVisibleNagarsevaks, isWardActive, syncWardCommunityMembership, ensureNagarsevakSubscription, publicNagarsevak } = require('../../services/wardActivation.service');
 const { syncLogin, ROLE_MODELS } = require('../../services/accountStore');
 const { sanitisePhoto, decorateNagarsevakPhotos, nagarsevakPublicByIds } = require('../../utils/photo');
+const { persistDataUrl } = require('../../utils/portalMedia');
 
 async function role(name) {
   const r = await Role.findOne({ where: { name } });
@@ -190,7 +191,10 @@ const listUsers = asyncHandler(async (req, res) => {
 
 const createCorporator = asyncHandler(async (req, res) => {
   const { name, email, mobile, password, wardId, partyName, wardSeat, officialAddress, bio, officeTimings, whatsapp, gallery, achievements, socialLinks } = req.body;
-  const photo = sanitisePhoto(req.body.photo);
+  const rawPhoto = sanitisePhoto(req.body.photo);
+  const photo = rawPhoto && String(rawPhoto).startsWith('data:image/')
+    ? persistDataUrl(rawPhoto, `nagar-${Date.now()}`)
+    : rawPhoto;
   await checkWard(wardId, req);
   const r = await role('NAGARSEVAK');
   const existingEmail = await User.findOne({ where: { email } });
@@ -225,7 +229,12 @@ const updateCorporator = asyncHandler(async (req,res)=>{
   for (const key of allowedKeys) {
     if (Object.prototype.hasOwnProperty.call(req.body, key)) patch[key] = req.body[key];
   }
-  if (Object.prototype.hasOwnProperty.call(req.body, 'photo')) patch.photo = sanitisePhoto(req.body.photo);
+  if (Object.prototype.hasOwnProperty.call(req.body, 'photo')) {
+    const cleanPhoto = sanitisePhoto(req.body.photo);
+    patch.photo = cleanPhoto && String(cleanPhoto).startsWith('data:image/')
+      ? persistDataUrl(cleanPhoto, `nagar-${String(user.id).slice(0, 8)}`)
+      : cleanPhoto;
+  }
   Object.keys(patch).filter(k => ![...allowedKeys, 'photo', 'permissions', 'passwordHash'].includes(k)).forEach(k => delete patch[k]);
   if(patch.passwordHash) delete patch.passwordHash;
   if(Object.prototype.hasOwnProperty.call(req.body, 'permissions')) {

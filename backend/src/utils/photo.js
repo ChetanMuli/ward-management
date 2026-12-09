@@ -1,4 +1,5 @@
 const ApiError = require('./ApiError');
+const { persistDataUrl, publicImageUrl } = require('./portalMedia');
 
 function sanitisePhoto(value) {
   if (value === undefined) return undefined;
@@ -14,21 +15,33 @@ function sanitisePhoto(value) {
   return photo;
 }
 
+function resolvePersistedPhoto(rawPhoto, id, Model) {
+  if (!rawPhoto) return null;
+  const str = String(rawPhoto).trim();
+  if (!str) return null;
+  if (str.startsWith('data:image/')) {
+    const fileUrl = persistDataUrl(str, `nagar-${String(id || 'p').slice(0, 8)}`);
+    if (fileUrl && !String(fileUrl).startsWith('data:')) {
+      if (Model && id) {
+        Model.update({ photo: fileUrl }, { where: { id } }).catch(() => {});
+      }
+      return publicImageUrl(fileUrl, fileUrl);
+    }
+    return str;
+  }
+  return publicImageUrl(str, null);
+}
+
 async function nagarsevakPublicByIds(ids) {
   const unique = [...new Set((ids || []).filter(Boolean).map(String))];
   if (!unique.length) return new Map();
   const { NagarsevakUser } = require('../models/roleLogins.model');
-  const photoCol = [
-    NagarsevakUser.sequelize.literal("CASE WHEN `photo` LIKE 'data:%' THEN NULL ELSE `photo` END"),
-    'photo',
-  ];
   const fullAttrs = [
     'id', 'name', 'mobile', 'partyName', 'wardSeat',
     'officialAddress', 'bio', 'officeTimings', 'whatsapp',
-    'achievements', 'socialLinks',
-    photoCol,
+    'achievements', 'socialLinks', 'photo',
   ];
-  const safeAttrs = ['id', 'name', 'mobile', 'partyName', 'wardSeat', 'officialAddress', photoCol];
+  const safeAttrs = ['id', 'name', 'mobile', 'partyName', 'wardSeat', 'officialAddress', 'photo'];
   let rows;
   try {
     rows = await NagarsevakUser.findAll({ where: { id: unique }, attributes: fullAttrs });
@@ -51,7 +64,7 @@ async function nagarsevakPublicByIds(ids) {
       mobile: row.mobile || null,
       partyName: row.partyName || null,
       wardSeat: row.wardSeat || null,
-      photo: row.photo && String(row.photo).startsWith('data:') ? null : (row.photo || null),
+      photo: resolvePersistedPhoto(row.photo, row.id, NagarsevakUser),
       officialAddress: row.officialAddress || null,
       bio: row.bio || null,
       officeTimings: row.officeTimings || null,
@@ -87,4 +100,4 @@ async function decorateNagarsevakPhotos(items) {
   });
 }
 
-module.exports = { sanitisePhoto, nagarsevakPublicByIds, decorateNagarsevakPhotos };
+module.exports = { sanitisePhoto, resolvePersistedPhoto, nagarsevakPublicByIds, decorateNagarsevakPhotos };

@@ -29528,6 +29528,453 @@ html body .user-portal .pagination-page.is-current{
   }
 }
 
+/* =====================================================================
+   USER PANEL PORTRAIT FRAME + LOGIN ACTIONS + REPORTS STUDIO + FIELD DESK THEME
+   ===================================================================== */
+
+/* 1. User Panel Nagarsevak Portrait rounded-square fit */
+html body .user-portal .nagar-photo-frame .user-avatar,
+html body .user-portal .nagar-photo-frame img.user-avatar,
+html body .user-portal .nagar-photo-frame .nagar-portrait-avatar,
+html body .nagar-photo-frame .user-avatar,
+html body .nagar-photo-frame img.user-avatar{
+  border-radius: 16px !important;
+  object-fit: cover !important;
+}
+
+/* 2. Login Page Footer Actions — Clean Aligned 2-Col Action Grid */
+html body .login-page-v2.auth-simple .auth-login-actions,
+html body .login-page-v2.auth-simple.admin-login .auth-login-actions,
+html body .login-page-v2.auth-simple.citizen-login .auth-login-actions{
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  margin-top: 18px !important;
+  padding-top: 16px !important;
+  border-top: 1px solid #e2e8f0 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+html body .login-page-v2.auth-simple .auth-login-actions .auth-action-pill,
+html body .login-page-v2.auth-simple.admin-login .auth-login-actions .auth-action-pill,
+html body .login-page-v2.auth-simple.citizen-login .auth-login-actions .auth-action-pill{
+  width: 100% !important;
+  min-height: 42px !important;
+  height: auto !important;
+  padding: 9px 12px !important;
+  border-radius: 10px !important;
+  border: 1px solid #dbe4ee !important;
+  background: #f8fafc !important;
+  color: #1e293b !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+  text-decoration: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  white-space: normal !important;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease !important;
+}
+html body .login-page-v2.auth-simple .auth-login-actions .auth-action-pill:hover{
+  background: #eff6ff !important;
+  border-color: #bfdbfe !important;
+  color: #1d4ed8 !important;
+  text-decoration: none !important;
+}
+html body .login-page-v2.auth-simple .auth-login-actions .auth-action-pill.is-primary-link{
+  background: #f0fdf4 !important;
+  border-color: #bbf7d0 !important;
+  color: #0f766e !important;
+}
+html body .login-page-v2.auth-simple .auth-login-actions .auth-action-pill.is-primary-link:hover{
+  background: #dcfce7 !important;
+  border-color: #86efac !important;
+  color: #065f46 !important;
+}
+html body .login-page-v2.auth-simple .auth-login-actions .auth-action-pill.is-portal-link{
+  background: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #0f294a !important;
+}
+html body .login-page-v2.auth-simple .auth-login-actions .auth-action-pill.is-portal-link:hover{
+  background: #e2e8f0 !important;
+  border-color: #94a3b8 !important;
+}
+html body .login-page-v2.auth-simple .auth-simple-links{
+  margin-top: 16px !important;
+  padding-top: 14px !important;
+  border-top: 1px solid #e2e8f0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 14px !important;
+  flex-wrap: wrap !important;
+}
+
+/* 3. Reports & Export Studio */
+html body .reports-studio-page .report-quick-strip{
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  flex-wrap: wrap !important;
+  margin-bottom: 14px !important;
+}
+html body .reports-studio-page .report-quick-chip{
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  height: 36px !important;
+  padding: 0 14px !important;
+  border-radius: 999px !important;
+  border: 1px solid #cbd5e1 !important;
+  background: #ffffff !important;
+  color: #334155 !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+  transition: all 0.15s ease !important;
+}
+html body .reports-studio-page .report-quick-chip small{
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  padding: 2px 6px !important;
+  border-radius: 999px !important;
+  background: #eff6ff !important;
+  color: #1d4ed8 !important;
+}
+html body .reports-studio-page .report-quick-chip:hover{
+  border-color: #94a3b8 !important;
+  background: #f8fafc !important;
+}
+html body .reports-studio-page .report-quick-chip.is-active{
+  background: #0f294a !important;
+  border-color: #0f294a !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(15, 41, 74, 0.2) !important;
+}
+html body .reports-studio-page .report-quick-chip.is-active small{
+  background: rgba(255, 255, 255, 0.18) !important;
+  color: #ffffff !important;
+}
+html body .reports-studio-page .report-studio-panel{
+  border-top: 4px solid #0f294a !important;
+  border-radius: 16px !important;
+  padding: 20px !important;
+  gap: 16px !important;
+}
+html body .reports-studio-page .report-section-head{
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  flex-wrap: wrap !important;
+}
+html body .reports-studio-page .report-section-head h3{
+  margin: 3px 0 0 !important;
+  font-size: 16px !important;
+  font-weight: 800 !important;
+  color: #0f172a !important;
+}
+html body .reports-studio-page .report-step-tag{
+  display: inline-block !important;
+  font-size: 10.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.08em !important;
+  color: #0f766e !important;
+  text-transform: uppercase !important;
+}
+html body .reports-studio-page .report-step-divider{
+  padding-top: 4px !important;
+  border-top: 1px dashed #e2e8f0 !important;
+}
+html body .reports-studio-page .report-scope-copy{
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+}
+html body .reports-studio-page .report-scope-pill{
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: 3px 9px !important;
+  border-radius: 999px !important;
+  background: #f1f5f9 !important;
+  border: 1px solid #dbe4ee !important;
+  color: #1e293b !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+}
+html body .reports-studio-page .report-scope-pill.is-filter{
+  background: #eff6ff !important;
+  border-color: #bfdbfe !important;
+  color: #1d4ed8 !important;
+}
+html body .reports-studio-page .report-breakdown-block{
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  padding: 12px 14px !important;
+  border-radius: 12px !important;
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+}
+html body .reports-studio-page .report-breakdown-caption{
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  color: #475569 !important;
+}
+html body .reports-studio-page .report-sheet-pill{
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  padding: 5px 11px !important;
+  border-radius: 999px !important;
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #1e293b !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  transition: all 0.15s ease !important;
+}
+html body .reports-studio-page .report-sheet-pill:hover{
+  border-color: #0f294a !important;
+  background: #eff6ff !important;
+}
+html body .reports-studio-page .report-sheet-pill strong{
+  font-weight: 800 !important;
+  color: #0f294a !important;
+}
+html body .reports-studio-page .report-btn-excel{
+  background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%) !important;
+  border-color: #0f766e !important;
+  color: #ffffff !important;
+  box-shadow: 0 3px 10px rgba(15, 118, 110, 0.25) !important;
+}
+html body .reports-studio-page .report-btn-excel:hover:not(:disabled){
+  background: linear-gradient(135deg, #115e59 0%, #0f766e 100%) !important;
+}
+html body .reports-studio-page .report-btn-pdf{
+  background: #0f294a !important;
+  border-color: #0f294a !important;
+  color: #ffffff !important;
+}
+html body .reports-studio-page .report-btn-pdf:hover:not(:disabled){
+  background: #1e3a5f !important;
+  border-color: #1e3a5f !important;
+}
+html body .reports-studio-page .report-btn-pdf:disabled{
+  background: #f1f5f9 !important;
+  border-color: #e2e8f0 !important;
+  color: #94a3b8 !important;
+}
+html body .reports-studio-page .report-preview-card{
+  border: 1px solid #dbe4ee !important;
+  border-radius: 12px !important;
+  overflow: hidden !important;
+  background: #ffffff !important;
+}
+html body .reports-studio-page .report-preview-head{
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  flex-wrap: wrap !important;
+  padding: 10px 14px !important;
+  background: #f8fafc !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  font-size: 12.5px !important;
+}
+html body .reports-studio-page .report-preview-head strong{
+  color: #0f294a !important;
+}
+html body .reports-studio-page .report-preview-head span{
+  color: #64748b !important;
+  font-weight: 600 !important;
+}
+html body .reports-studio-page .report-preview-empty{
+  padding: 20px !important;
+  text-align: center !important;
+  color: #64748b !important;
+  font-size: 13px !important;
+}
+@media (max-width: 800px){
+  html body .reports-studio-page .report-quick-strip{
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important;
+    padding-bottom: 2px !important;
+  }
+  html body .reports-studio-page .report-quick-strip::-webkit-scrollbar{
+    display: none !important;
+  }
+  html body .reports-studio-page .report-studio-panel{
+    padding: 14px !important;
+  }
+}
+
+/* 4. Nagarsevak & Field Employee Executive Dashboard Theme */
+html body .admin-dashboard-page.is-field-desk .dash-hero-card.executive-hero-card{
+  padding: 0 !important;
+  overflow: hidden !important;
+  border: 1px solid #dbe4ee !important;
+  border-top: 0 !important;
+  border-radius: 18px !important;
+  background: #ffffff !important;
+  box-shadow: 0 10px 28px -6px rgba(15, 23, 42, 0.08) !important;
+}
+html body .admin-dashboard-page.is-field-desk .dash-hero-card.is-nagarsevak-card .dash-hero-topbar{
+  background: linear-gradient(135deg, #0f294a 0%, #155e75 55%, #0f766e 100%) !important;
+  padding: 14px 20px !important;
+  margin-bottom: 0 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14) !important;
+}
+html body .admin-dashboard-page.is-field-desk .dash-hero-card.is-employee-card .dash-hero-topbar{
+  background: linear-gradient(135deg, #0f294a 0%, #1e40af 58%, #0284c7 100%) !important;
+  padding: 14px 20px !important;
+  margin-bottom: 0 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14) !important;
+}
+html body .admin-dashboard-page.is-field-desk .dash-hero-topbar .dash-role-badge{
+  background: rgba(255, 255, 255, 0.18) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+}
+html body .admin-dashboard-page.is-field-desk .dash-hero-topbar .dash-seat-badge{
+  background: rgba(15, 23, 42, 0.28) !important;
+  color: #e2e8f0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+}
+html body .admin-dashboard-page.is-field-desk .dash-hero-topbar .dash-status-pill{
+  background: rgba(16, 185, 129, 0.2) !important;
+  color: #d1fae5 !important;
+  border: 1px solid rgba(52, 211, 153, 0.4) !important;
+}
+html body .admin-dashboard-page.is-field-desk .dash-hero-topbar .dash-visibility-pill.is-visible{
+  background: rgba(56, 189, 248, 0.2) !important;
+  color: #e0f2fe !important;
+  border: 1px solid rgba(125, 211, 252, 0.4) !important;
+}
+html body .admin-dashboard-page.is-field-desk .dash-hero-topbar .dash-visibility-pill.is-hidden{
+  background: rgba(245, 158, 11, 0.22) !important;
+  color: #fef3c7 !important;
+  border: 1px solid rgba(252, 211, 77, 0.45) !important;
+}
+html body .admin-dashboard-page.is-field-desk .dash-hero-topbar .dash-hero-action-btn{
+  background: rgba(255, 255, 255, 0.14) !important;
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+  color: #ffffff !important;
+}
+html body .admin-dashboard-page.is-field-desk .dash-hero-topbar .dash-hero-action-btn:hover{
+  background: rgba(255, 255, 255, 0.24) !important;
+}
+html body .admin-dashboard-page.is-field-desk .dash-hero-topbar .dash-hero-action-btn.is-primary{
+  background: #ffffff !important;
+  border-color: #ffffff !important;
+  color: #0f294a !important;
+}
+html body .admin-dashboard-page.is-field-desk .dash-hero-topbar .dash-hero-action-btn.is-primary:hover{
+  background: #f0fdfa !important;
+}
+html body .admin-dashboard-page.is-field-desk .dash-hero-body-pad{
+  padding: 18px 20px !important;
+}
+html body .admin-dashboard-page.is-field-desk .dash-hero-title-line{
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  flex-wrap: wrap !important;
+}
+html body .admin-dashboard-page.is-field-desk .dash-hero-avatar{
+  width: 74px !important;
+  height: 74px !important;
+  min-width: 74px !important;
+  min-height: 74px !important;
+  border-radius: 18px !important;
+  border: 2px solid #ffffff !important;
+  box-shadow: 0 0 0 2px #cbd5e1, 0 6px 16px rgba(15, 23, 42, 0.12) !important;
+}
+html body .admin-dashboard-page.is-field-desk .dash-quick-command-strip{
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  flex-wrap: wrap !important;
+  margin-top: 16px !important;
+  padding-top: 14px !important;
+  border-top: 1px solid #eef2f6 !important;
+}
+html body .admin-dashboard-page.is-field-desk .dash-cmd-chip{
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  height: 36px !important;
+  padding: 0 13px !important;
+  border-radius: 10px !important;
+  border: 1px solid #dbe4ee !important;
+  background: #f8fafc !important;
+  color: #1e293b !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+  transition: all 0.15s ease !important;
+}
+html body .admin-dashboard-page.is-field-desk .dash-cmd-chip:hover{
+  background: #eff6ff !important;
+  border-color: #93c5fd !important;
+  color: #1d4ed8 !important;
+  transform: translateY(-1px) !important;
+}
+html body .admin-dashboard-page.is-field-desk .dash-cmd-chip em{
+  font-style: normal !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  padding: 1px 6px !important;
+  border-radius: 999px !important;
+  background: #0f766e !important;
+  color: #ffffff !important;
+}
+@media (min-width: 1060px){
+  html body .admin-dashboard-page.is-field-desk .dash-agenda-grid{
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+@media (max-width: 800px){
+  html body .admin-dashboard-page.is-field-desk .dash-hero-topbar{
+    padding: 12px 14px !important;
+  }
+  html body .admin-dashboard-page.is-field-desk .dash-hero-body-pad{
+    padding: 14px !important;
+  }
+  html body .admin-dashboard-page.is-field-desk .dash-quick-command-strip{
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important;
+  }
+  html body .admin-dashboard-page.is-field-desk .dash-quick-command-strip::-webkit-scrollbar{
+    display: none !important;
+  }
+  html body .admin-dashboard-page.is-field-desk .schedule-filter-pills-bar{
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+  html body .admin-dashboard-page.is-field-desk .schedule-filter-pills-bar::-webkit-scrollbar{
+    display: none !important;
+  }
+  html body .admin-dashboard-page.is-field-desk .dash-agenda-grid{
+    grid-template-columns: 1fr !important;
+  }
+}
+
+
 
 
 

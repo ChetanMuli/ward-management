@@ -445,16 +445,12 @@ export default function Login({mode='user'}){
     onSwitchPortal={
       (!admin && /administration account|\/admin/i.test(error))
         ? ()=>navigate('/admin')
-        : (admin && /resident account|\/login/i.test(error))
-          ? ()=>navigate('/login')
-          : null
+        : null
     }
     switchLabel={
       (!admin && /administration account|\/admin/i.test(error))
         ? (isMr?'कर्मचारी / प्रशासन लॉगिन उघडा →':'Open Staff / Admin Login →')
-        : (admin && /resident account|\/login/i.test(error))
-          ? (isMr?'नागरिक लॉगिन उघडा →':'Open Resident Login →')
-          : ''
+        : ''
     }
    />}
    <label>{isMr?'तुमचा ईमेल किंवा मोबाईल':'Your email or mobile'}
@@ -469,15 +465,19 @@ export default function Login({mode='user'}){
     {busy?(isMr?'साइन इन करत आहे…':'Signing in…'):(isMr?'साइन इन करा':'Sign in')}
    </button>
    <div className={`auth-login-actions ${admin?'is-admin':'is-resident'}`}>
-    {!admin&&<>
-     <button type="button" className="link-btn" onClick={()=>navigate('/register')}>{isMr?'नवीन खाते तयार करा':'Create account'}</button>
-     <span className="auth-link-sep" aria-hidden="true">|</span>
-    </>}
-    <button type="button" className="link-btn" onClick={()=>{setError('');setNotice('');setView('support');}}>{isMr?'मदत व सहाय्य':'Support'}</button>
-    <span className="auth-link-sep" aria-hidden="true">|</span>
-    <button type="button" className="link-btn" onClick={openForgot}>{isMr?'पासवर्ड विसरलात?':'Forgot password?'}</button>
-    <span className="auth-link-sep" aria-hidden="true">|</span>
-    <button type="button" className="link-btn" onClick={()=>navigate(admin?'/login':'/admin')}>{admin?(isMr?'नागरिक लॉगिन':'Resident login'):(isMr?'कर्मचारी / प्रशासन लॉगिन':'Staff / Admin login')}</button>
+    {!admin ? (
+     <>
+      <button type="button" className="link-btn auth-action-pill is-primary-link" onClick={()=>navigate('/register')}>{isMr?'नवीन खाते तयार करा':'Create account'}</button>
+      <button type="button" className="link-btn auth-action-pill" onClick={openForgot}>{isMr?'पासवर्ड विसरलात?':'Forgot password?'}</button>
+      <button type="button" className="link-btn auth-action-pill" onClick={()=>{setError('');setNotice('');setView('support');}}>{isMr?'मदत व सहाय्य':'Support'}</button>
+      <button type="button" className="link-btn auth-action-pill is-portal-link" onClick={()=>navigate('/admin')}>{isMr?'कर्मचारी / प्रशासन लॉगिन':'Staff / Admin login'}</button>
+     </>
+    ) : (
+     <>
+      <button type="button" className="link-btn auth-action-pill" onClick={openForgot}>{isMr?'पासवर्ड विसरलात?':'Forgot password?'}</button>
+      <button type="button" className="link-btn auth-action-pill" onClick={()=>{setError('');setNotice('');setView('support');}}>{isMr?'मदत व सहाय्य':'Support'}</button>
+     </>
+    )}
    </div>
   </form>
  </AuthShell>;

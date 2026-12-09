@@ -17,7 +17,7 @@ const { logAudit } = require('./audit.service');
 const { notifyUsers } = require('./notify.service');
 const { formatWardLabel } = require('../utils/wardFormat');
 const { canResidentSeeNagarsevak } = require('./wardActivation.rules');
-const { decorateNagarsevakPhotos } = require('../utils/photo');
+const { decorateNagarsevakPhotos, resolvePersistedPhoto } = require('../utils/photo');
 const { CIVIC_DEFAULT_HERO } = require('../utils/defaultCitizenPortal');
 
 const PUBLIC_NAGAR_ATTRS = ['id', 'name', 'email', 'mobile', 'wardId', 'status', 'roleId'];
@@ -633,11 +633,7 @@ async function listActivationBoard() {
           model: NagarsevakUser,
           as: 'nagarsevakAccount',
           attributes: [
-            'wardSeat', 'partyName', 'officialAddress', 'bio', 'officeTimings', 'whatsapp', 'achievements', 'socialLinks',
-            [
-              NagarsevakUser.sequelize.literal("CASE WHEN `nagarsevakAccount`.`photo` LIKE 'data:%' THEN NULL ELSE `nagarsevakAccount`.`photo` END"),
-              'photo',
-            ],
+            'wardSeat', 'partyName', 'officialAddress', 'photo', 'bio', 'officeTimings', 'whatsapp', 'achievements', 'socialLinks',
           ],
           required: false,
         }],
@@ -726,7 +722,7 @@ async function listActivationBoard() {
           wardSeat: account.wardSeat || null,
           partyName: account.partyName || null,
           officialAddress: account.officialAddress || null,
-          photo: (account.photo && String(account.photo).startsWith('data:')) ? null : (account.photo || null),
+          photo: resolvePersistedPhoto(account.photo, n.id, NagarsevakUser),
           bio: account.bio || null,
           officeTimings: account.officeTimings || null,
           whatsapp: account.whatsapp || null,

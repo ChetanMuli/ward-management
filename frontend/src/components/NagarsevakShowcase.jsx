@@ -116,8 +116,8 @@ export default function NagarsevakShowcase({
   const name = current.isDemo
     ? (isMr ? 'आपले नगरसेवक' : 'Your Nagarsevak')
     : (rawName || (isMr ? 'माननीय नगरसेवक' : 'Ward Nagarsevak'));
-  const rawPhoto = (typeof current.photo === 'string' && current.photo.trim()) ? current.photo : '';
-  const photo = isUsablePhoto(rawPhoto) && !String(rawPhoto).startsWith('data:') ? rawPhoto : '';
+  const rawPhoto = (typeof current.photo === 'string' && current.photo.trim()) ? publicMediaUrl(current.photo.trim()) : '';
+  const photo = isUsablePhoto(rawPhoto) ? rawPhoto : '';
   const partyName = current.partyName || '';
   const wardSeat = current.wardSeat
     ? `${isMr ? 'प्रभाग' : 'Ward'} ${current.wardSeat}`

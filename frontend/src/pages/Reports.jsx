@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { api } from '../services/api';
+import { api, getUser } from '../services/api';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { ErrorBox, PageHeader, SearchableSelect, Toolbar } from '../components/Ui';
@@ -8,22 +8,33 @@ import { useWardFilter } from '../wardFilter';
 import { formatWardLabel, formatWardNumber } from '../wardFormat';
 
 const configs = {
-  'all-data': { title: 'All data pack (सर्व मुख्य डेटा)', bundle: true },
-  'all-reports': { title: 'All report types (प्रत्येक अहवाल)', bundle: true },
-  citizens: { title: 'Citizen report (नागरिक अहवाल)' },
-  voters: { title: 'Voters report (मतदार अहवाल)' },
-  nonVoters: { title: 'Non-voters report (अमतदार अहवाल)' },
-  retiredPersons: { title: 'Retired persons report (निवृत्त नागरिक)' },
-  outOfCity: { title: 'Out of city people (गावाबाहेर नागरिक)' },
-  outOfCityVoters: { title: 'Out of city voters (गावाबाहेर मतदार)' },
-  families: { title: 'Family report (कुटुंब अहवाल)' },
-  houses: { title: 'House report (घर / मालमत्ता अहवाल)' },
-  shops: { title: 'Shops & offices (दुकाने व व्यावसायिक आस्थापने)' },
-  birthdays: { title: 'Birthday report (वाढदिवस अहवाल)' },
-  followup: { title: '18+ Follow-up report (१८+ नवीन मतदार नोंदणी)' },
-  complaints: { title: 'Complaints report (तक्रारी अहवाल)' },
-  wards: { title: 'Ward / Area report (प्रभाग माहिती)' }
+  'all-data': { title: 'All data pack (सर्व मुख्य डेटा)', pdfTitle: 'All Data Pack', bundle: true },
+  'all-reports': { title: 'All report types (प्रत्येक अहवाल)', pdfTitle: 'All Report Types', bundle: true },
+  citizens: { title: 'Citizen report (नागरिक अहवाल)', pdfTitle: 'Citizen Directory Report' },
+  voters: { title: 'Voters report (मतदार अहवाल)', pdfTitle: 'Registered Voters Report' },
+  nonVoters: { title: 'Non-voters report (अमतदार अहवाल)', pdfTitle: 'Non-Voters Directory Report' },
+  retiredPersons: { title: 'Retired persons report (निवृत्त नागरिक)', pdfTitle: 'Retired Citizens Report' },
+  outOfCity: { title: 'Out of city people (गावाबाहेर नागरिक)', pdfTitle: 'Out-of-City Citizens Report' },
+  outOfCityVoters: { title: 'Out of city voters (गावाबाहेर मतदार)', pdfTitle: 'Out-of-City Voters Report' },
+  families: { title: 'Family report (कुटुंब अहवाल)', pdfTitle: 'Household & Family Register' },
+  houses: { title: 'House report (घर / मालमत्ता अहवाल)', pdfTitle: 'Houses & Property Register' },
+  shops: { title: 'Shops & offices (दुकाने व व्यावसायिक आस्थापने)', pdfTitle: 'Commercial Shops & Offices Report' },
+  birthdays: { title: 'Birthday report (वाढदिवस अहवाल)', pdfTitle: 'Citizen Birthdays Register' },
+  followup: { title: '18+ Follow-up report (१८+ नवीन मतदार नोंदणी)', pdfTitle: '18+ First-Time Voter Follow-up Report' },
+  complaints: { title: 'Complaints report (तक्रारी अहवाल)', pdfTitle: 'Civic Complaints & Grievance Report' },
+  wards: { title: 'Ward / Area report (प्रभाग माहिती)', pdfTitle: 'Ward & Colony Directory' }
 };
+
+const QUICK_REPORT_TYPES = [
+  { key: 'all-data', label: 'All Data Pack', badge: 'Excel Bundle' },
+  { key: 'citizens', label: 'Citizens' },
+  { key: 'voters', label: 'Voters' },
+  { key: 'families', label: 'Families' },
+  { key: 'houses', label: 'Houses' },
+  { key: 'complaints', label: 'Complaints' },
+  { key: 'followup', label: '18+ Voters' },
+  { key: 'birthdays', label: 'Birthdays' },
+];
 
 const SHEET_LABELS = {
   citizens: 'Citizens',
@@ -46,7 +57,18 @@ const GENDER_SUPPORT_TYPES = ['all-data', 'all-reports', 'citizens', 'retiredPer
 const VOTER_SUPPORT_TYPES = ['all-data', 'all-reports', 'citizens', 'retiredPersons', 'outOfCity'];
 const PRESENCE_SUPPORT_TYPES = ['all-data', 'all-reports', 'citizens', 'retiredPersons', 'voters', 'nonVoters'];
 
+function pdfSafeText(value) {
+  if (value === null || value === undefined || value === '') return '—';
+  const cleaned = String(value)
+    .replace(/\s*\([^)]*[\u0900-\u097F]+[^)]*\)/g, '')
+    .replace(/[\u0900-\u097F]+/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return cleaned || '—';
+}
+
 export default function Reports() {
+  const currentUser = getUser();
   const { selectedWardId, ward } = useWardFilter();
   const [wards, setWards] = useState([]);
   const [type, setType] = useState('all-data');
@@ -65,6 +87,8 @@ export default function Reports() {
   const [counting, setCounting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [busyFormat, setBusyFormat] = useState('');
+  const [previewRows, setPreviewRows] = useState(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -93,8 +117,8 @@ export default function Reports() {
   const ageFilterLabel = {
     '': 'All ages',
     'senior': '60+ Senior citizens',
-    'adult': '18 – 59 Adults',
-    'youth': '18 – 25 Youth',
+    'adult': '18 - 59 Adults',
+    'youth': '18 - 25 Youth',
     'below18': 'Below 18',
     'custom': `Age ${minAge || 0} to ${maxAge || 'max'}`
   }[ageFilter] || '';
@@ -121,6 +145,7 @@ export default function Reports() {
   useEffect(() => {
     let cancelled = false;
     setCounting(true);
+    setPreviewRows(null);
     const timer = setTimeout(async () => {
       try {
         const p = buildParams();
@@ -145,6 +170,19 @@ export default function Reports() {
     };
   }, [type, selectedWardId, areaId, ageFilter, minAge, maxAge, gender, voterStatus, presenceStatus, complaintStatus, search]);
 
+  function selectReportType(nextType) {
+    setType(nextType || 'all-data');
+    setAgeFilter('');
+    setMinAge('');
+    setMaxAge('');
+    setGender('');
+    setVoterStatus('');
+    setPresenceStatus('');
+    setComplaintStatus('');
+    setBreakdown(null);
+    setPreviewRows(null);
+  }
+
   function clearFilters() {
     setAreaId('');
     setAgeFilter('');
@@ -161,6 +199,24 @@ export default function Reports() {
     areaId || ageFilter || minAge || maxAge || gender || voterStatus || presenceStatus || complaintStatus || search
   );
 
+  async function togglePreview() {
+    if (previewRows !== null) {
+      setPreviewRows(null);
+      return;
+    }
+    if (isBundle) return;
+    setPreviewLoading(true);
+    setError('');
+    try {
+      const res = await api.exportRows(type, buildParams());
+      setPreviewRows((res.data || []).slice(0, 10));
+    } catch (e) {
+      setError(e.message || 'Unable to load preview.');
+    } finally {
+      setPreviewLoading(false);
+    }
+  }
+
   async function excel() {
     setBusy(true);
     setBusyFormat('xlsx');
@@ -171,7 +227,7 @@ export default function Reports() {
       window.dispatchEvent(new CustomEvent('ward:toast', {
         detail: { type: 'success', message: isBundle
           ? 'Excel downloaded — each dataset is on its own sheet.'
-          : `Excel downloaded for ${configs[type]?.title || type}.` }
+          : `Excel downloaded for ${configs[type]?.pdfTitle || type}.` }
       }));
     } catch (e) {
       setError(e.message || 'Excel export failed. Please try again.');
@@ -197,56 +253,158 @@ export default function Reports() {
         setError('No data found for the selected criteria.');
         return;
       }
-      const doc = new jsPDF({ orientation: 'landscape' });
-      const scopeText = selectedWardId ? formatWardLabel(selectedWard, 'Selected ward') : 'All wards';
+      const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+      const pageW = doc.internal.pageSize.getWidth();
+      const pageH = doc.internal.pageSize.getHeight();
+      const scopeText = pdfSafeText(selectedWardId ? formatWardLabel(selectedWard, 'Selected ward') : 'All Wards');
       const colonyObj = areas.find(a => a.id === areaId);
-      const colonyText = areaId ? (colonyObj?.name || 'Selected colony') : 'All colonies';
-      const title = configs[type]?.title || 'Ward Report';
+      const colonyText = pdfSafeText(areaId ? (colonyObj?.name || 'Selected colony') : 'All Colonies');
+      const reportTitle = configs[type]?.pdfTitle || 'Ward Report';
+      const generatedStr = new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+      const totalCount = res.count || rows.length;
+      const activeParts = [
+        hasAgeSupport && ageFilter ? `Age: ${ageFilterLabel}` : '',
+        hasGenderSupport && gender ? `Gender: ${gender}` : '',
+        hasVoterSupport && voterStatus ? `Voter: ${voterStatus}` : '',
+        hasPresenceSupport && presenceStatus ? `Presence: ${presenceStatus}` : '',
+        isComplaints && complaintStatus ? `Status: ${complaintStatus}` : '',
+        search.trim() ? `Keyword: "${pdfSafeText(search.trim())}"` : '',
+      ].filter(Boolean);
 
-      doc.setFontSize(13);
-      doc.text(title, 14, 12);
+      // Executive Page-1 Navy Banner
+      doc.setFillColor(15, 41, 74);
+      doc.rect(0, 0, pageW, 21, 'F');
+      doc.setFillColor(13, 148, 136);
+      doc.rect(0, 21, pageW, 1.1, 'F');
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7.5);
+      doc.setTextColor(153, 246, 228);
+      doc.text('WARDSETU MUNICIPAL SYSTEM  |  OFFICIAL RECORD EXPORT', 10, 7.5);
+
+      doc.setFontSize(14);
+      doc.setTextColor(255, 255, 255);
+      doc.text(reportTitle.toUpperCase(), 10, 15.5);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.setTextColor(226, 232, 240);
+      doc.text(`Generated: ${generatedStr}`, pageW - 10, 8, { align: 'right' });
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10);
+      doc.setTextColor(255, 255, 255);
+      doc.text(`Total Records: ${Number(totalCount).toLocaleString('en-IN')}`, pageW - 10, 15.5, { align: 'right' });
+
+      // Scope & Filter Summary Card
+      doc.setFillColor(248, 250, 252);
+      doc.setDrawColor(219, 227, 238);
+      doc.roundedRect(10, 24.5, pageW - 20, 10.5, 1.5, 1.5, 'FD');
+      doc.setFont('helvetica', 'bold');
       doc.setFontSize(8);
-      doc.setTextColor(80, 90, 110);
-      const subtitle = `Scope: ${scopeText} · ${colonyText}${hasAgeSupport && ageFilter ? ` · Age: ${ageFilterLabel}` : ''}${hasGenderSupport && gender ? ` · Gender: ${gender}` : ''} | Generated: ${new Date().toLocaleDateString('en-IN')} | Total: ${res.count || rows.length} records`;
-      doc.text(subtitle, 14, 17);
+      doc.setTextColor(30, 58, 95);
+      doc.text(`Scope: ${scopeText}  •  ${colonyText}`, 14, 29.2);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(71, 85, 105);
+      doc.text(
+        `Filters: ${activeParts.length ? activeParts.join('  |  ') : 'None (Full scoped list)'}`,
+        14,
+        33.4
+      );
+      doc.text(`Prepared by: ${pdfSafeText(currentUser?.name || 'WardSetu Desk')}`, pageW - 14, 29.2, { align: 'right' });
 
-      const headers = Object.keys(rows[0]);
-      const body = rows.slice(0, 1500).map(r => headers.map(h => {
-        const v = r[h];
-        return (v === null || v === undefined || v === '') ? '—' : String(v);
-      }));
-      const columnStyles = {};
-      headers.forEach((h, i) => {
+      const rawHeaders = Object.keys(rows[0]);
+      const headers = ['Sr.', ...rawHeaders];
+      const maxPdfRows = 1500;
+      const body = rows.slice(0, maxPdfRows).map((r, idx) => [
+        String(idx + 1),
+        ...rawHeaders.map(h => pdfSafeText(r[h]))
+      ]);
+
+      const columnStyles = { 0: { halign: 'center', cellWidth: 10, fontStyle: 'bold', textColor: [100, 116, 139] } };
+      rawHeaders.forEach((h, i) => {
         const key = h.toLowerCase();
         const center = /age|ward|count|pincode|page|serial|mobile|phone|dob|date|gender|status|type|house no/.test(key);
-        columnStyles[i] = { halign: center ? 'center' : 'left', overflow: 'linebreak' };
+        columnStyles[i + 1] = { halign: center ? 'center' : 'left', overflow: 'linebreak' };
       });
 
       autoTable(doc, {
-        startY: 22,
+        startY: 38,
         head: [headers],
         body,
         theme: 'grid',
         tableWidth: 'auto',
-        styles: { fontSize: 7, cellPadding: { top: 2.2, bottom: 2.2, left: 2.4, right: 2.4 }, valign: 'middle', overflow: 'linebreak', lineColor: [226, 232, 240], lineWidth: 0.2 },
-        headStyles: { fillColor: [30, 58, 138], textColor: 255, fontStyle: 'bold', halign: 'center', valign: 'middle', fontSize: 7.5, cellPadding: 3 },
+        styles: {
+          font: 'helvetica',
+          fontSize: 7.2,
+          cellPadding: { top: 2.3, bottom: 2.3, left: 2.2, right: 2.2 },
+          valign: 'middle',
+          overflow: 'linebreak',
+          lineColor: [226, 232, 240],
+          lineWidth: 0.2,
+          textColor: [15, 23, 42]
+        },
+        headStyles: {
+          fillColor: [30, 58, 95],
+          textColor: 255,
+          fontStyle: 'bold',
+          halign: 'center',
+          valign: 'middle',
+          fontSize: 7.5,
+          cellPadding: 2.8
+        },
         alternateRowStyles: { fillColor: [248, 250, 252] },
         columnStyles,
-        margin: { left: 8, right: 8, top: 22, bottom: 12 },
-        didDrawPage: function (data) {
-          doc.setFontSize(7.5);
-          doc.setTextColor(140);
-          const pageStr = `Page ${data.pageNumber} of ${doc.getNumberOfPages()}`;
-          doc.text(pageStr, doc.internal.pageSize.width - 28, doc.internal.pageSize.height - 6);
+        margin: { left: 10, right: 10, top: 15, bottom: 13 },
+        didParseCell: function (hookData) {
+          if (hookData.section !== 'body') return;
+          const val = String(hookData.cell.raw || '').toUpperCase();
+          if (val === 'RESOLVED' || val === 'ACTIVE' || val === 'COMPLETED' || val === 'VOTER') {
+            hookData.cell.styles.textColor = [4, 120, 87];
+            hookData.cell.styles.fontStyle = 'bold';
+          } else if (val === 'PENDING' || val === 'IN_PROGRESS' || val === 'ASSIGNED' || val === 'MEDIUM') {
+            hookData.cell.styles.textColor = [180, 83, 9];
+            hookData.cell.styles.fontStyle = 'bold';
+          } else if (val === 'REJECTED' || val === 'URGENT' || val === 'HIGH' || val === 'OUT_OF_CITY') {
+            hookData.cell.styles.textColor = [185, 28, 28];
+            hookData.cell.styles.fontStyle = 'bold';
+          }
         }
       });
 
-      if (rows.length > 1500) {
+      const totalPages = doc.getNumberOfPages();
+      for (let pageNo = 1; pageNo <= totalPages; pageNo += 1) {
+        doc.setPage(pageNo);
+        if (pageNo > 1) {
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(8.5);
+          doc.setTextColor(30, 58, 95);
+          doc.text(`WardSetu · ${reportTitle}`, 10, 9.5);
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(7.5);
+          doc.setTextColor(100, 116, 139);
+          doc.text(`${scopeText} · ${colonyText}`, pageW - 10, 9.5, { align: 'right' });
+          doc.setDrawColor(226, 232, 240);
+          doc.line(10, 11.5, pageW - 10, 11.5);
+        }
+        doc.setDrawColor(226, 232, 240);
+        doc.line(10, pageH - 10, pageW - 10, pageH - 10);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7.5);
+        doc.setTextColor(100, 116, 139);
+        doc.text('WardSetu Municipal Office · Confidential Official Export', 10, pageH - 5.5);
+        doc.setFont('helvetica', 'bold');
+        doc.text(`Page ${pageNo} of ${totalPages}`, pageW - 10, pageH - 5.5, { align: 'right' });
+      }
+
+      if (rows.length > maxPdfRows) {
         window.dispatchEvent(new CustomEvent('ward:toast', {
-          detail: { type: 'info', message: `PDF generated with first 1,500 records. For all ${res.count || rows.length} records, download the Excel file.` }
+          detail: { type: 'info', message: `PDF generated with first 1,500 records. For all ${totalCount} records, download the Excel file.` }
         }));
       }
       doc.save(`ward-${type}${areaId ? '-colony' : ''}-${Date.now()}.pdf`);
+      window.dispatchEvent(new CustomEvent('ward:toast', {
+        detail: { type: 'success', message: `PDF exported cleanly (${Math.min(rows.length, maxPdfRows)} records, ${totalPages} page${totalPages > 1 ? 's' : ''}).` }
+      }));
     } catch (e) {
       setError(e.message || 'PDF export failed. Please try again.');
     } finally {
@@ -309,14 +467,45 @@ export default function Reports() {
   ];
 
   return (
-    <div className="reports-page">
+    <div className="reports-page reports-studio-page">
       <PageHeader
-        kicker="Tools"
-        title="Reports & export"
-        subtitle="Pick a ward, then choose all data or one report. Leave extra filters on None unless you need to narrow the list."
+        kicker="DATA EXPORTS"
+        title="Reports & Export Studio"
+        subtitle="Select a ward scope and report dataset, refine with precision filters, and download executive Excel or formatted A4 PDF reports."
       />
       <ErrorBox error={error} />
-      <section className="panel report-panel">
+
+      <div className="report-quick-strip" role="tablist" aria-label="Quick report presets">
+        {QUICK_REPORT_TYPES.map((q) => (
+          <button
+            key={q.key}
+            type="button"
+            role="tab"
+            aria-selected={type === q.key}
+            className={`report-quick-chip ${type === q.key ? 'is-active' : ''}`}
+            onClick={() => selectReportType(q.key)}
+          >
+            <span>{q.label}</span>
+            {q.badge ? <small>{q.badge}</small> : null}
+          </button>
+        ))}
+      </div>
+
+      <section className="panel report-panel report-studio-panel">
+        <div className="report-section-head">
+          <div>
+            <span className="report-step-tag">STEP 1 · SCOPE & DATASET</span>
+            <h3>Choose ward, colony, and report format</h3>
+          </div>
+          <div className="report-count-badge">
+            {counting
+              ? 'Calculating records…'
+              : isBundle
+                ? `${count !== null ? Number(count).toLocaleString('en-IN') : '0'} rows · ${sheetCount} sheets`
+                : `${count !== null ? Number(count).toLocaleString('en-IN') : '0'} matching records`}
+          </div>
+        </div>
+
         <Toolbar>
           <WardFilter />
           <SearchableSelect
@@ -330,15 +519,7 @@ export default function Reports() {
             label="What to export"
             value={type}
             clearable={false}
-            onChange={v => {
-              setType(v || 'all-data');
-              setAgeFilter('');
-              setGender('');
-              setVoterStatus('');
-              setPresenceStatus('');
-              setComplaintStatus('');
-              setBreakdown(null);
-            }}
+            onChange={selectReportType}
             options={typeOptions}
             placeholder="All data or one report…"
             searchPlaceholder="Search export type…"
@@ -382,6 +563,10 @@ export default function Reports() {
             </label>
           </div>
         )}
+
+        <div className="report-step-divider">
+          <span className="report-step-tag">STEP 2 · PRECISION FILTERS</span>
+        </div>
 
         <Toolbar className="report-extra-filters">
           {hasGenderSupport && (
@@ -434,46 +619,66 @@ export default function Reports() {
 
         <div className="report-scope-bar">
           <div className="report-scope-copy">
-            Scope: <b>{selectedWardId ? formatWardLabel(selectedWard, 'Selected ward') : 'All wards'}</b> · <b>{areaId ? (areas.find(a => a.id === areaId)?.name || 'Selected colony') : 'All colonies'}</b>
-            {hasAgeSupport && ageFilter && <> · Age: <b>{ageFilterLabel}</b></>}
-            {hasGenderSupport && gender && <> · Gender: <b>{gender === 'MALE' ? 'Male (पुरुष)' : gender === 'FEMALE' ? 'Female (स्त्री)' : gender}</b></>}
-            {hasVoterSupport && voterStatus && <> · Voter: <b>{voterStatus}</b></>}
-            {hasPresenceSupport && presenceStatus && <> · Living: <b>{presenceStatus === 'OUT_OF_CITY' ? 'Out of city' : 'At house'}</b></>}
-            {isComplaints && complaintStatus && <> · Status: <b>{complaintStatus}</b></>}
-            {search && <> · Keyword: <i>"{search}"</i></>}
-          </div>
-          <div className="report-count-badge">
-            {counting
-              ? 'Calculating records…'
-              : isBundle
-                ? `Ready: ${count !== null ? Number(count).toLocaleString('en-IN') : '0'} rows · ${sheetCount} sheets`
-                : `Ready to export: ${count !== null ? Number(count).toLocaleString('en-IN') : '0'} records`}
+            <strong>Active Scope:</strong>{' '}
+            <span className="report-scope-pill">{selectedWardId ? formatWardLabel(selectedWard, 'Selected ward') : 'All wards'}</span>
+            <span className="report-scope-pill">{areaId ? (areas.find(a => a.id === areaId)?.name || 'Selected colony') : 'All colonies'}</span>
+            {hasAgeSupport && ageFilter && <span className="report-scope-pill is-filter">Age: {ageFilterLabel}</span>}
+            {hasGenderSupport && gender && <span className="report-scope-pill is-filter">Gender: {gender === 'MALE' ? 'Male' : gender === 'FEMALE' ? 'Female' : gender}</span>}
+            {hasVoterSupport && voterStatus && <span className="report-scope-pill is-filter">Voter: {voterStatus}</span>}
+            {hasPresenceSupport && presenceStatus && <span className="report-scope-pill is-filter">{presenceStatus === 'OUT_OF_CITY' ? 'Out of city' : 'At house'}</span>}
+            {isComplaints && complaintStatus && <span className="report-scope-pill is-filter">Status: {complaintStatus}</span>}
+            {search && <span className="report-scope-pill is-filter">Keyword: "{search}"</span>}
           </div>
         </div>
 
         {isBundle && breakdown && !counting && (
-          <div className="report-sheet-chips">
-            {Object.entries(breakdown).map(([key, n]) => (
-              <span key={key}>{SHEET_LABELS[key] || key}: {Number(n).toLocaleString('en-IN')}</span>
-            ))}
+          <div className="report-breakdown-block">
+            <div className="report-breakdown-caption">Included sheets (tap any sheet to export as single PDF):</div>
+            <div className="report-sheet-chips">
+              {Object.entries(breakdown).map(([key, n]) => (
+                <button
+                  key={key}
+                  type="button"
+                  className="report-sheet-pill"
+                  onClick={() => selectReportType(key)}
+                  title={`Switch to ${SHEET_LABELS[key] || key} report`}
+                >
+                  <span>{SHEET_LABELS[key] || key}</span>
+                  <strong>{Number(n).toLocaleString('en-IN')}</strong>
+                </button>
+              ))}
+            </div>
           </div>
         )}
+
         <div className="export-actions">
           <button
-            className="primary-btn"
+            type="button"
+            className="primary-btn report-btn-excel"
             disabled={busy || counting}
             onClick={excel}
           >
-            {busy && busyFormat === 'xlsx' ? 'Exporting…' : <><span>⤓</span> {isBundle ? 'Export all as Excel' : 'Export Excel'}</>}
+            {busy && busyFormat === 'xlsx' ? 'Generating Excel…' : <><span>⤓</span> {isBundle ? 'Download All Sheets (.xlsx)' : 'Download Excel (.xlsx)'}</>}
           </button>
           <button
-            className="ghost-btn"
-            disabled={busy || isBundle}
-            title={isBundle ? 'PDF is available after you pick one report type' : 'Export PDF'}
+            type="button"
+            className="ghost-btn report-btn-pdf"
+            disabled={busy || isBundle || counting}
+            title={isBundle ? 'PDF is available after you pick one report type' : 'Download Executive Landscape PDF'}
             onClick={pdf}
           >
-            {busy && busyFormat === 'pdf' ? 'Preparing PDF…' : <><span>🗎</span> Export PDF</>}
+            {busy && busyFormat === 'pdf' ? 'Preparing PDF…' : <><span>📄</span> Download Executive PDF</>}
           </button>
+          {!isBundle && (
+            <button
+              type="button"
+              className="ghost-btn report-btn-preview"
+              disabled={busy || previewLoading || counting}
+              onClick={togglePreview}
+            >
+              {previewLoading ? 'Loading preview…' : (previewRows !== null ? 'Hide Sample' : 'Preview Sample (10)')}
+            </button>
+          )}
           {hasActiveFilters && (
             <button
               type="button"
@@ -485,7 +690,42 @@ export default function Reports() {
           )}
         </div>
         {isBundle && (
-          <p className="report-pdf-note">PDF is for a single report. Combined export downloads Excel only.</p>
+          <p className="report-pdf-note">Tip: Combined packs download as formatted multi-sheet Excel workbooks. Tap any sheet pill above or select one report type to export an executive A4 PDF.</p>
+        )}
+
+        {previewRows !== null && !isBundle && (
+          <div className="report-preview-card">
+            <div className="report-preview-head">
+              <strong>Sample Preview · {configs[type]?.pdfTitle || type}</strong>
+              <span>Showing {previewRows.length} of {count !== null ? Number(count).toLocaleString('en-IN') : previewRows.length} records</span>
+            </div>
+            {!previewRows.length ? (
+              <div className="report-preview-empty">No matching records for these filters.</div>
+            ) : (
+              <div className="table-wrap report-preview-table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Sr.</th>
+                      {Object.keys(previewRows[0]).slice(0, 8).map((col) => (
+                        <th key={col}>{col}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {previewRows.map((row, idx) => (
+                      <tr key={idx}>
+                        <td data-label="Sr.">{idx + 1}</td>
+                        {Object.keys(previewRows[0]).slice(0, 8).map((col) => (
+                          <td key={col} data-label={col}>{row[col] === null || row[col] === undefined || row[col] === '' ? '—' : String(row[col])}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         )}
       </section>
     </div>

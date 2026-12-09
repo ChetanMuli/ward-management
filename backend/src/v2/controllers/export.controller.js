@@ -568,10 +568,11 @@ function flat(type, r) {
 
 function excelColWidth(key, rows) {
   const k = String(key);
+  if (/^Sr\.?\s*No\.?$/i.test(k)) return 8;
   if (/^Age$/i.test(k)) return 8;
-  if (/Ward$/i.test(k) || /Voting Ward/i.test(k)) return 10;
-  if (/House No|Pincode|Status|Type|Gender/i.test(k)) return 14;
-  if (/Mobile|Phone/i.test(k)) return 14;
+  if (/Ward$/i.test(k) || /Voting Ward/i.test(k)) return 11;
+  if (/House No|Pincode|Status|Type|Gender/i.test(k)) return 15;
+  if (/Mobile|Phone/i.test(k)) return 15;
   if (/DOB|Date/i.test(k)) return 14;
   if (/Name|Family|Owner|Citizen/i.test(k)) return 28;
   if (/Address|Description|Colonies|Landmark/i.test(k)) return 36;
@@ -580,11 +581,11 @@ function excelColWidth(key, rows) {
   for (const row of rows.slice(0, 60)) {
     max = Math.max(max, String(row?.[k] ?? '').length);
   }
-  return Math.min(40, Math.max(12, max + 2));
+  return Math.min(42, Math.max(12, max + 3));
 }
 
 function excelAlign(key) {
-  if (/Age|Count|Latitude|Longitude|Pincode|Total Members/i.test(key)) return { horizontal: 'center', vertical: 'middle', wrapText: true };
+  if (/^Sr\.?\s*No\.?$|Age|Count|Latitude|Longitude|Pincode|Total Members/i.test(key)) return { horizontal: 'center', vertical: 'middle', wrapText: true };
   if (/Mobile|Ward|House No|Status|Gender|Type|DOB|Date/i.test(key)) return { horizontal: 'center', vertical: 'middle', wrapText: true };
   return { horizontal: 'left', vertical: 'middle', wrapText: true };
 }
@@ -594,49 +595,118 @@ function displayCell(value) {
   return value;
 }
 
-async function writeSheet(workbook, type, rows) {
-  const name = (SHEET_TITLES[type] || type).slice(0, 31);
+const CELL_BORDER = {
+  top: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+  left: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+  bottom: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+  right: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+};
+
+async function writeSheet(workbook, type, rows, meta = {}) {
+  const sheetTitle = SHEET_TITLES[type] || type;
+  const name = sheetTitle.slice(0, 31);
   const worksheet = workbook.addWorksheet(name, {
-    views: [{ state: 'frozen', ySplit: 1 }]
+    views: [{ state: 'frozen', ySplit: 3 }],
+    pageSetup: { orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0 },
   });
+
   if (rows.length > 0) {
-    const keys = Object.keys(rows[0]);
+    const rawKeys = Object.keys(rows[0]);
+    const keys = ['Sr. No.', ...rawKeys];
     worksheet.columns = keys.map(k => ({
-      header: k,
       key: k,
       width: excelColWidth(k, rows),
-      style: { alignment: excelAlign(k), font: { size: 10, name: 'Calibri' } }
     }));
-    const headerRow = worksheet.getRow(1);
-    headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 11, name: 'Calibri' };
-    headerRow.fill = {
-      type: 'pattern',
-      pattern: 'solid',
-      fgColor: { argb: 'FF1E3A8A' }
-    };
-    headerRow.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+
+    const lastCol = keys.length;
+    const titleRow = worksheet.addRow([`WARDSETU MUNICIPAL SYSTEM  —  ${String(sheetTitle).toUpperCase()}`]);
+    titleRow.height = 30;
+    const titleCell = titleRow.getCell(1);
+    titleCell.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 13, name: 'Calibri' };
+    titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F294A' } };
+    titleCell.alignment = { horizontal: 'left', vertical: 'middle', indent: 1 };
+    if (lastCol > 1) worksheet.mergeCells(1, 1, 1, lastCol);
+    titleRow.commit();
+
+    const scopeParts = [
+      `Scope: ${meta.scope || 'All Wards'}`,
+      `Total Records: ${rows.length.toLocaleString('en-IN')}`,
+      `Generated: ${meta.generatedAt || new Date().toLocaleString('en-IN')}`,
+      meta.preparedBy ? `Prepared by: ${meta.preparedBy}` : null,
+    ].filter(Boolean);
+    const metaRow = worksheet.addRow([scopeParts.join('   |   ')]);
+    metaRow.height = 22;
+    const metaCell = metaRow.getCell(1);
+    metaCell.font = { bold: true, color: { argb: 'FF1E3A5F' }, size: 9.5, name: 'Calibri' };
+    metaCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEFF6FF' } };
+    metaCell.alignment = { horizontal: 'left', vertical: 'middle', indent: 1 };
+    metaCell.border = { bottom: { style: 'medium', color: { argb: 'FFBFDBFE' } } };
+    if (lastCol > 1) worksheet.mergeCells(2, 1, 2, lastCol);
+    metaRow.commit();
+
+    const headerRow = worksheet.addRow(keys);
     headerRow.height = 26;
+    headerRow.eachCell((cell) => {
+      cell.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 10.5, name: 'Calibri' };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A5F' } };
+      cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+      cell.border = {
+        top: { style: 'thin', color: { argb: 'FF0F294A' } },
+        bottom: { style: 'medium', color: { argb: 'FF0F294A' } },
+        left: { style: 'thin', color: { argb: 'FF2B4C7E' } },
+        right: { style: 'thin', color: { argb: 'FF2B4C7E' } },
+      };
+    });
     headerRow.commit();
+
     let i = 0;
     for (const row of rows) {
       i += 1;
-      const clean = {};
-      for (const k of keys) clean[k] = displayCell(row[k]);
-      const added = worksheet.addRow(clean);
-      added.height = 20;
-      added.alignment = { vertical: 'middle', wrapText: true };
-      if (i % 2 === 0) {
-        added.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
-      }
+      const values = [i, ...rawKeys.map(k => displayCell(row[k]))];
+      const added = worksheet.addRow(values);
+      const maxLen = values.reduce((m, v) => Math.max(m, String(v ?? '').length), 0);
+      added.height = maxLen > 70 ? 32 : maxLen > 38 ? 24 : 20;
+      added.eachCell((cell, colNumber) => {
+        const key = keys[colNumber - 1];
+        cell.font = { size: 10, name: 'Calibri', color: { argb: colNumber === 1 ? 'FF64748B' : 'FF0F172A' }, bold: colNumber === 1 };
+        cell.alignment = excelAlign(key);
+        cell.border = CELL_BORDER;
+        if (i % 2 === 0) {
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+        }
+      });
       added.commit();
     }
+
+    const summaryRowNum = rows.length + 4;
+    const footerRow = worksheet.addRow([`Total Records Exported: ${rows.length.toLocaleString('en-IN')}`]);
+    footerRow.height = 24;
+    const fCell = footerRow.getCell(1);
+    fCell.font = { bold: true, size: 10, name: 'Calibri', color: { argb: 'FF0F294A' } };
+    fCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
+    fCell.alignment = { horizontal: 'left', vertical: 'middle', indent: 1 };
+    fCell.border = {
+      top: { style: 'medium', color: { argb: 'FFCBD5E1' } },
+      bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+    };
+    if (lastCol > 1) worksheet.mergeCells(summaryRowNum, 1, summaryRowNum, lastCol);
+    footerRow.commit();
+
     worksheet.autoFilter = {
-      from: { row: 1, column: 1 },
-      to: { row: 1, column: keys.length }
+      from: { row: 3, column: 1 },
+      to: { row: 3, column: keys.length }
     };
   } else {
-    worksheet.columns = [{ header: 'Notice', key: 'notice', width: 56 }];
-    worksheet.addRow({ notice: 'No matching records found for the selected criteria.' }).commit();
+    worksheet.columns = [{ key: 'notice', width: 64 }];
+    const emptyTitle = worksheet.addRow([`WARDSETU MUNICIPAL SYSTEM  —  ${String(sheetTitle).toUpperCase()}`]);
+    emptyTitle.getCell(1).font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 12, name: 'Calibri' };
+    emptyTitle.getCell(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F294A' } };
+    emptyTitle.height = 28;
+    emptyTitle.commit();
+    const emptyNotice = worksheet.addRow(['No matching records found for the selected criteria.']);
+    emptyNotice.getCell(1).font = { italic: true, size: 10.5, name: 'Calibri', color: { argb: 'FF475569' } };
+    emptyNotice.height = 24;
+    emptyNotice.commit();
   }
   worksheet.commit();
 }
@@ -671,6 +741,21 @@ const exportData = asyncHandler(async (req, res) => {
 
   if (format === 'xlsx') {
     const fileLabel = types.length > 1 ? (type === 'all-reports' || type === 'allReports' ? 'all-reports' : 'all-data') : types[0];
+    let scopeLabel = 'All Accessible Wards';
+    if (req.query.wardId) {
+      const w = await Ward.findByPk(req.query.wardId, { attributes: ['wardNumber', 'name'] }).catch(() => null);
+      if (w) scopeLabel = `${formatWardNumber(w.wardNumber) || 'Ward'}${w.name ? ` · ${w.name}` : ''}`;
+    }
+    if (req.query.areaId) {
+      const a = await Area.findByPk(req.query.areaId, { attributes: ['name'] }).catch(() => null);
+      if (a?.name) scopeLabel += ` · Colony: ${a.name}`;
+    }
+    const sheetMeta = {
+      scope: scopeLabel,
+      generatedAt: new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }) + ' IST',
+      preparedBy: req.user?.name || 'WardSetu Admin',
+    };
+
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     res.setHeader('Content-Disposition', `attachment; filename="ward-${fileLabel}-${Date.now()}.xlsx"`);
 
@@ -682,7 +767,7 @@ const exportData = asyncHandler(async (req, res) => {
 
     for (const t of types) {
       const rows = (await rowsFor(t, req)).map(r => flat(t, r));
-      await writeSheet(workbook, t, rows);
+      await writeSheet(workbook, t, rows, sheetMeta);
     }
 
     await workbook.commit();

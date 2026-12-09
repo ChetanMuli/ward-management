@@ -1022,9 +1022,12 @@ export default function Dashboard() {
               {nagar && data.user?.wardSeat && (
                 <span className="dash-seat-badge">Seat {data.user.wardSeat}</span>
               )}
+              {employee && data.employee?.designation && (
+                <span className="dash-seat-badge">{data.employee.designation}</span>
+              )}
               <span className="dash-status-pill">
                 <span className="status-live-dot" />
-                Active Panel
+                Active Desk
               </span>
               {nagar && (
                 <span className={`dash-visibility-pill ${data.user?.residentVisible === false ? 'is-hidden' : 'is-visible'}`}>
@@ -1033,15 +1036,15 @@ export default function Dashboard() {
               )}
             </div>
 
-            {nagar && (
-              <div className="dash-hero-quick-actions">
-                <button
-                  type="button"
-                  className="dash-hero-action-btn"
-                  onClick={() => window.dispatchEvent(new CustomEvent('ward:open-profile'))}
-                >
-                  Edit Profile
-                </button>
+            <div className="dash-hero-quick-actions">
+              <button
+                type="button"
+                className="dash-hero-action-btn"
+                onClick={() => window.dispatchEvent(new CustomEvent('ward:open-profile'))}
+              >
+                Edit Profile
+              </button>
+              {nagar ? (
                 <button
                   type="button"
                   className="dash-hero-action-btn is-primary"
@@ -1049,104 +1052,170 @@ export default function Dashboard() {
                 >
                   Ward Portal ↗
                 </button>
-              </div>
-            )}
+              ) : (
+                empManager?.mobile && (
+                  <a
+                    href={`tel:${empManager.mobile}`}
+                    className="dash-hero-action-btn is-primary"
+                  >
+                    📞 Call Nagarsevak
+                  </a>
+                )
+              )}
+            </div>
           </div>
 
-          <div className="dash-hero-main-row">
-            <div className="dash-hero-avatar-wrap">
-              <FaceAvatar
-                name={data.user?.name || user?.name}
-                photo={data.user?.photo || user?.photo}
-                className="dash-hero-avatar"
-              />
-            </div>
+          <div className="dash-hero-body-pad">
+            <div className="dash-hero-main-row">
+              <div className="dash-hero-avatar-wrap">
+                <FaceAvatar
+                  name={data.user?.name || user?.name}
+                  photo={data.user?.photo || user?.photo}
+                  className="dash-hero-avatar"
+                />
+              </div>
 
-            <div className="dash-hero-details">
-              <h2 className="dash-hero-name">{data.user?.name || user?.name}</h2>
+              <div className="dash-hero-details">
+                <div className="dash-hero-title-line">
+                  <h2 className="dash-hero-name">{data.user?.name || user?.name}</h2>
+                  {nagar && data.user?.partyName && (
+                    <span className="dash-party-chip">{data.user.partyName}</span>
+                  )}
+                </div>
 
-              <div className="dash-hero-scope-line">
-                <span className="dash-scope-text">
-                  <strong>Ward:</strong> {scopeText}
-                </span>
-                {nagar && data.user?.partyName && (
-                  <span className="dash-party-chip">{data.user.partyName}</span>
+                <div className="dash-hero-scope-line">
+                  <span className="dash-scope-text">
+                    <strong>Assigned Ward:</strong> {scopeText}
+                  </span>
+                  {refreshing && <span className="scope-syncing">Syncing…</span>}
+                </div>
+
+                {nagar && (
+                  <div className="dash-nagar-info-grid">
+                    {(data.user?.mobile || user?.mobile) && (
+                      <div className="dash-nagar-info-item">
+                        <small>Direct Contact</small>
+                        <a href={`tel:${data.user?.mobile || user?.mobile}`} className="dash-tel-link">
+                          📞 {data.user?.mobile || user?.mobile}
+                        </a>
+                      </div>
+                    )}
+                    {data.user?.whatsapp && (
+                      <div className="dash-nagar-info-item">
+                        <small>WhatsApp Desk</small>
+                        <a
+                          href={`https://wa.me/${String(data.user.whatsapp).replace(/\D/g, '').length === 10 ? '91' + String(data.user.whatsapp).replace(/\D/g, '') : String(data.user.whatsapp).replace(/\D/g, '')}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="dash-tel-link"
+                        >
+                          💬 {data.user.whatsapp}
+                        </a>
+                      </div>
+                    )}
+                    <div className="dash-nagar-info-item">
+                      <small>Office Timings</small>
+                      <strong>{data.user?.officeTimings || 'Add office hours in Profile'}</strong>
+                    </div>
+                    <div className="dash-nagar-info-item">
+                      <small>Office Address</small>
+                      <strong>{data.user?.officialAddress || 'Add office address in Profile'}</strong>
+                    </div>
+                  </div>
+                )}
+
+                {employee && (
+                  <div className="dash-nagar-info-grid">
+                    <div className="dash-nagar-info-item">
+                      <small>Duty Role</small>
+                      <strong>{data.employee?.designation || 'Field Officer'}</strong>
+                    </div>
+                    {empManager && (
+                      <div className="dash-nagar-info-item">
+                        <small>Reporting Nagarsevak</small>
+                        {empManager.mobile ? (
+                          <a href={`tel:${empManager.mobile}`} className="dash-tel-link" title="Tap to call Nagarsevak">
+                            📞 {empManager.name} ({empManager.mobile})
+                          </a>
+                        ) : (
+                          <strong>{empManager.name}</strong>
+                        )}
+                      </div>
+                    )}
+                    <div className="dash-nagar-info-item">
+                      <small>Your Mobile</small>
+                      <strong>{data.user?.mobile || user?.mobile || '—'}</strong>
+                    </div>
+                    <div className="dash-nagar-info-item">
+                      <small>Coverage Scope</small>
+                      <strong>{assignedAreas.length ? `${assignedAreas.length} Assigned Area${assignedAreas.length > 1 ? 's' : ''}` : 'Full Ward Coverage'}</strong>
+                    </div>
+                  </div>
                 )}
               </div>
+            </div>
 
-              {nagar && (
-                <div className="dash-nagar-info-grid">
-                  {(data.user?.mobile || user?.mobile) && (
-                    <div className="dash-nagar-info-item">
-                      <small>Contact</small>
-                      <a href={`tel:${data.user?.mobile || user?.mobile}`} className="dash-tel-link">
-                        📞 {data.user?.mobile || user?.mobile}
-                      </a>
-                    </div>
-                  )}
-                  {data.user?.whatsapp && (
-                    <div className="dash-nagar-info-item">
-                      <small>WhatsApp</small>
-                      <a
-                        href={`https://wa.me/${String(data.user.whatsapp).replace(/\D/g, '').length === 10 ? '91' + String(data.user.whatsapp).replace(/\D/g, '') : String(data.user.whatsapp).replace(/\D/g, '')}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="dash-tel-link"
-                      >
-                        💬 {data.user.whatsapp}
-                      </a>
-                    </div>
-                  )}
-                  <div className="dash-nagar-info-item">
-                    <small>Office Timings</small>
-                    <strong>{data.user?.officeTimings || 'Add office hours in Profile'}</strong>
+            {nagar && data.user?.bio && (
+              <p className="dash-nagar-bio">{data.user.bio}</p>
+            )}
+
+            {/* Employee assigned areas / colonies */}
+            {employee && (
+              <div className="dash-colonies-wrap">
+                <span className="dash-colonies-label">Assigned Colonies / Areas:</span>
+                {assignedAreas.length > 0 ? (
+                  <div className="dash-colonies-tags">
+                    {assignedAreas.map((a) => (
+                      <span key={a.id} className="dash-colony-tag">
+                        {a.name}
+                      </span>
+                    ))}
                   </div>
-                  <div className="dash-nagar-info-item">
-                    <small>Office Address</small>
-                    <strong>{data.user?.officialAddress || 'Add office address in Profile'}</strong>
-                  </div>
-                </div>
+                ) : (
+                  <span className="dash-all-areas-tag">Full Ward Coverage (All Areas)</span>
+                )}
+              </div>
+            )}
+
+            {/* Permission-guarded Executive Quick Shortcuts */}
+            <div className="dash-quick-command-strip" role="navigation" aria-label="Workspace shortcuts">
+              {canViewSchedule && (
+                <button type="button" className="dash-cmd-chip" onClick={() => openTo('/schedules')}>
+                  <span>📅</span> Daily Schedule
+                </button>
               )}
-
-              {employee && (
-                <div className="dash-hero-meta-row">
-                  <span className="dash-hero-meta-item">
-                    <strong>Designation:</strong> {data.employee?.designation || 'Field Officer'}
-                  </span>
-                  {empManager && (
-                    <span className="dash-hero-meta-item">
-                      <strong>Reporting Nagarsevak:</strong>{' '}
-                      <a href={`tel:${empManager.mobile}`} className="dash-tel-link" title="Tap to call Nagarsevak">
-                        {empManager.name} {empManager.mobile ? `(${empManager.mobile})` : ''}
-                      </a>
-                    </span>
-                  )}
-                </div>
+              {can('VIEW_COMPLAINTS') && (
+                <button type="button" className="dash-cmd-chip" onClick={() => openTo('/complaints')}>
+                  <span>📝</span> Complaints {Number(data.openComplaints || 0) > 0 ? <em>{data.openComplaints}</em> : null}
+                </button>
+              )}
+              {can('VIEW_CITIZENS') && (
+                <button type="button" className="dash-cmd-chip" onClick={() => openTo('/people')}>
+                  <span>👥</span> Citizens
+                </button>
+              )}
+              {can('VIEW_HOUSES') && (
+                <button type="button" className="dash-cmd-chip" onClick={() => openTo('/houses')}>
+                  <span>🏠</span> Houses
+                </button>
+              )}
+              {nagar && can('VIEW_STAFF') && (
+                <button type="button" className="dash-cmd-chip" onClick={() => openTo('/staff')}>
+                  <span>🛡️</span> Field Team
+                </button>
+              )}
+              {can('EXPORT_DATA') && (
+                <button type="button" className="dash-cmd-chip" onClick={() => openTo('/reports')}>
+                  <span>📊</span> Reports
+                </button>
+              )}
+              {can('VIEW_CHAT') && (
+                <button type="button" className="dash-cmd-chip" onClick={() => openTo('/groups')}>
+                  <span>💬</span> Ward Chat {chatUnread > 0 ? <em>{chatUnread}</em> : null}
+                </button>
               )}
             </div>
           </div>
-
-          {nagar && data.user?.bio && (
-            <p className="dash-nagar-bio">{data.user.bio}</p>
-          )}
-
-          {/* Employee assigned areas / colonies */}
-          {employee && (
-            <div className="dash-colonies-wrap">
-              <span className="dash-colonies-label">Assigned Colonies / Areas:</span>
-              {assignedAreas.length > 0 ? (
-                <div className="dash-colonies-tags">
-                  {assignedAreas.map((a) => (
-                    <span key={a.id} className="dash-colony-tag">
-                      {a.name}
-                    </span>
-                  ))}
-                </div>
-              ) : (
-                <span className="dash-all-areas-tag">Full Ward Coverage (All Areas)</span>
-              )}
-            </div>
-          )}
         </section>
       )}
 

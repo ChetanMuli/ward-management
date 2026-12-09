@@ -194,11 +194,7 @@ async function loadWardNagarsevaks(wardId, { includeInactive = false } = {}) {
       model: NagarsevakUser,
       as: 'nagarsevakAccount',
       attributes: [
-        'wardSeat', 'partyName', 'officialAddress', 'bio', 'officeTimings', 'whatsapp', 'achievements', 'socialLinks',
-        [
-          NagarsevakUser.sequelize.literal("CASE WHEN `nagarsevakAccount`.`photo` LIKE 'data:%' THEN NULL ELSE `nagarsevakAccount`.`photo` END"),
-          'photo',
-        ],
+        'wardSeat', 'partyName', 'officialAddress', 'photo', 'bio', 'officeTimings', 'whatsapp', 'achievements', 'socialLinks',
       ],
       required: false,
     }],
@@ -408,16 +404,19 @@ const getPortalConfig = asyncHandler(async (req, res) => {
   for (const nagar of nagarsevaks) {
     if (nagar?.photo && String(nagar.photo).startsWith('data:image/')) {
       const raw = nagar.photo;
-      persistJobs.push(async () => {
-        const fileUrl = persistDataUrl(raw, `nagar-${String(nagar.id || 'p').slice(0, 8)}`);
-        if (fileUrl && !String(fileUrl).startsWith('data:')) {
+      const fileUrl = persistDataUrl(raw, `nagar-${String(nagar.id || 'p').slice(0, 8)}`);
+      if (fileUrl && !String(fileUrl).startsWith('data:')) {
+        nagar.photo = publicImageUrl(fileUrl, '');
+        persistJobs.push(async () => {
           const acc = await NagarsevakUser.findByPk(nagar.id);
           if (acc) await acc.update({ photo: fileUrl });
-        }
-      });
-      nagar.photo = '';
+        });
+      } else {
+        nagar.photo = raw;
+      }
+    } else if (nagar) {
+      nagar.photo = publicImageUrl(nagar.photo, '');
     }
-    if (nagar) nagar.photo = publicImageUrl(nagar.photo, '');
   }
 
   const purchased = nagarsevaks.filter((n) => visibleIds.includes(String(n.id)));
