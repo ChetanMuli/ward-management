@@ -183,7 +183,7 @@ const allowed=(key,u)=>{
   if (isNagarsevak(u) || isEmployee(u)) {
     const ps = permissionsOf(u).map((p) => String(p).toUpperCase());
     const hasScheduleKeys = ps.some((p) => p.includes('SCHEDULES'));
-    return hasScheduleKeys ? can('VIEW_SCHEDULES', u) : true;
+    return hasScheduleKeys ? (can('VIEW_SCHEDULES', u) || can('CREATE_SCHEDULES', u) || can('EDIT_SCHEDULES', u)) : true;
   }
   return false;
  }
@@ -581,21 +581,50 @@ function CitizenShell({children}){
 }
 
 function ProfileEditor({user,role,onClose,onSaved}){
- const [form,setForm]=useState({name:String(user?.name||'').trim(),email:String(user?.email||'').trim(),mobile:String(user?.mobile||'').replace(/\D/g,'').slice(0,10),currentPassword:'',password:'',confirmPassword:'',photo:user?.photo||''});
+ const roleKey=String(role||user?.role||user?.roleName||'').toUpperCase();
+ const isNagarRole=roleKey==='NAGARSEVAK';
+ const [form,setForm]=useState({
+  name:String(user?.name||'').trim(),
+  email:String(user?.email||'').trim(),
+  mobile:String(user?.mobile||'').replace(/\D/g,'').slice(0,10),
+  officialAddress:String(user?.officialAddress||'').trim(),
+  officeTimings:String(user?.officeTimings||'').trim(),
+  whatsapp:String(user?.whatsapp||'').replace(/\D/g,'').slice(0,10),
+  bio:String(user?.bio||'').trim(),
+  currentPassword:'',password:'',confirmPassword:'',
+  photo:user?.photo||''
+ });
  const [showPw,setShowPw]=useState({cur:false,nw:false,cf:false});
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
  useEffect(()=>{
   api.me().then(r=>{
    const next=r?.data?.user||{};
-   setForm(f=>({...f,photo:f.photo||next.photo||'',name:f.name||next.name||'',email:f.email||next.email||'',mobile:f.mobile||String(next.mobile||'').replace(/\D/g,'').slice(0,10)}));
+   setForm(f=>({
+    ...f,
+    photo:f.photo||next.photo||'',
+    name:f.name||next.name||'',
+    email:f.email||next.email||'',
+    mobile:f.mobile||String(next.mobile||'').replace(/\D/g,'').slice(0,10),
+    officialAddress:f.officialAddress||next.officialAddress||'',
+    officeTimings:f.officeTimings||next.officeTimings||'',
+    whatsapp:f.whatsapp||String(next.whatsapp||'').replace(/\D/g,'').slice(0,10),
+    bio:f.bio||next.bio||''
+   }));
   }).catch(()=>{});
  },[]);
  async function save(e){
   e.preventDefault();setBusy(true);setError('');
   try{
    const payload={name:form.name.trim(),email:form.email.trim(),mobile:form.mobile.trim(),photo:form.photo||null};
+   if(isNagarRole){
+    payload.officialAddress=form.officialAddress.trim()||null;
+    payload.officeTimings=form.officeTimings.trim()||null;
+    payload.whatsapp=form.whatsapp.trim()||null;
+    payload.bio=form.bio.trim()||null;
+   }
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)) throw new Error('Please enter a valid email address.');
    if(payload.mobile && !/^\d{10}$/.test(payload.mobile)) throw new Error('Mobile number must be exactly 10 digits.');
+   if(isNagarRole && payload.whatsapp && !/^\d{10}$/.test(payload.whatsapp)) throw new Error('WhatsApp number must be 10 digits.');
    if(form.password){
     if(!form.currentPassword) throw new Error('Please enter your current password.');
     if(form.password.length<8) throw new Error('New password must be at least 8 characters.');
@@ -610,17 +639,36 @@ function ProfileEditor({user,role,onClose,onSaved}){
   }finally{setBusy(false)}
  }
  const isMr=(localStorage.getItem('ward_language')||'en')==='mr';
- const roleKey=String(role||user?.role||user?.roleName||'').toUpperCase();
  const roleLabel=prettyRole(role||user?.role||user?.roleName, isMr?'mr':'en');
  const wardText=user?.ward?formatWardLabel(user.ward):((user?.wardIds||[]).length?`${user.wardIds.length} ${isMr?'नियुक्त वॉर्ड':'assigned wards'}`:(isMr?'सर्व वॉर्ड':'All wards'));
  const wardDetail=user?.ward?.name?`${wardText} · ${user.ward.name}`:wardText;
+ const pwStrength=(pw)=>{
+  if(!pw) return null;
+  let score=0;
+  if(pw.length>=8) score++;
+  if(/[A-Z]/.test(pw)&&/[a-z]/.test(pw)) score++;
+  if(/\d/.test(pw)&&/[^A-Za-z0-9]/.test(pw)) score++;
+  if(score<=1) return {label:isMr?'कमकुवत':'Weak',cls:'is-weak'};
+  if(score===2) return {label:isMr?'मध्यम':'Good',cls:'is-good'};
+  return {label:isMr?'मजबूत':'Strong',cls:'is-strong'};
+ };
+ const strength=pwStrength(form.password);
+ const EyeIcon=({open})=>(
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+   {open ? (
+    <><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></>
+   ) : (
+    <><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></>
+   )}
+  </svg>
+ );
  const pwField=(key,label,val,onChange,auto,req,minLen)=>(
   <label className="profile-pw-label">
    <span>{label}</span>
    <span className="profile-pw-input-wrap">
     <input type={showPw[key]?'text':'password'} autoComplete={auto} required={req} minLength={minLen} value={val} onChange={onChange} placeholder={minLen?(isMr?'किमान ८ अक्षरे':'Min 8 characters'):'••••••••'}/>
     <button type="button" className="profile-pw-toggle" onClick={()=>setShowPw(p=>({...p,[key]:!p[key]}))} aria-label={showPw[key]?'Hide password':'Show password'}>
-     {showPw[key] ? '🙈' : '👁'}
+     <EyeIcon open={showPw[key]}/>
     </button>
    </span>
   </label>
@@ -629,31 +677,41 @@ function ProfileEditor({user,role,onClose,onSaved}){
   <div className="profile-editor">
    {error&&<div className="error-inline">{error}</div>}
    <form className="profile-edit-form" onSubmit={save}>
-    <section className="profile-id-card">
-     <FaceAvatar name={form.name||user?.name} photo={form.photo} className="profile-hero-face"/>
-     <div className="profile-hero-copy">
-      <div className="profile-hero-name-row">
-       <strong>{form.name||user?.name||(isMr?'तुमचे प्रोफाइल':'Your profile')}</strong>
-       <span className="profile-status-dot" title="Active">{isMr?'सक्रिय':'Active'}</span>
+    <section className="profile-id-card profile-id-card-pro">
+     <div className="profile-id-banner" aria-hidden="true"/>
+     <div className="profile-id-body">
+      <FaceAvatar name={form.name||user?.name} photo={form.photo} className="profile-hero-face"/>
+      <div className="profile-hero-copy">
+       <div className="profile-hero-name-row">
+        <strong>{form.name||user?.name||(isMr?'तुमचे प्रोफाइल':'Your profile')}</strong>
+        <span className="profile-status-dot" title="Active">{isMr?'सक्रिय':'Active'}</span>
+       </div>
+       <div className="profile-hero-pills">
+        <span className="profile-role-pill">{roleLabel}</span>
+        {wardText ? <span className="profile-ward-pill">{wardText}</span> : null}
+        {user?.employeeProfile?.designation ? <span className="profile-ward-pill">{user.employeeProfile.designation}</span> : null}
+        {isNagarRole && user?.wardSeat ? <span className="profile-ward-pill">Seat {user.wardSeat}</span> : null}
+       </div>
+       <small>{[form.email||user?.email, form.mobile||user?.mobile].filter(Boolean).join(' · ') || '—'}</small>
       </div>
-      <div className="profile-hero-pills">
-       <span className="profile-role-pill">{roleLabel}</span>
-       {wardText ? <span className="profile-ward-pill">{wardText}</span> : null}
-       {user?.employeeProfile?.designation ? <span className="profile-ward-pill">{user.employeeProfile.designation}</span> : null}
-      </div>
-      <small>{[form.email||user?.email, form.mobile||user?.mobile].filter(Boolean).join(' · ') || '—'}</small>
      </div>
     </section>
     <section className="profile-card">
      <header className="profile-card-head">
-      <span>{isMr?'प्रोफाइल फोटो':'Profile photo'}</span>
+      <div className="profile-card-title-row">
+       <span className="profile-section-badge">01</span>
+       <span>{isMr?'प्रोफाइल फोटो':'Profile photo'}</span>
+      </div>
       <p>{isMr?'तुमच्या प्रोफाइल आणि डॅशबोर्डवर दिसणारा फोटो जोडा किंवा बदला.':'Add, crop, change, or remove the photo shown on your account and header.'}</p>
      </header>
      <CirclePhotoField label="" name={form.name||user?.name} value={form.photo} onChange={v=>setForm(f=>({...f,photo:v}))}/>
     </section>
     <section className="profile-card">
      <header className="profile-card-head">
-      <span>{isMr?'वैयक्तिक माहिती':'Personal details'}</span>
+      <div className="profile-card-title-row">
+       <span className="profile-section-badge">02</span>
+       <span>{isMr?'वैयक्तिक व संपर्क माहिती':'Personal & contact details'}</span>
+      </div>
      </header>
      <div className="profile-fields">
       <label>{isMr?'पूर्ण नाव':'Full name'}<input required value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label>
@@ -662,20 +720,49 @@ function ProfileEditor({user,role,onClose,onSaved}){
       <label>{isMr?'वॉर्ड':'Ward'}<input readOnly value={wardDetail} /></label>
      </div>
     </section>
+    {isNagarRole && (
+     <section className="profile-card">
+      <header className="profile-card-head">
+       <div className="profile-card-title-row">
+        <span className="profile-section-badge">03</span>
+        <span>{isMr?'कार्यालय व जनसंपर्क माहिती':'Office & public desk details'}</span>
+       </div>
+       <p>{isMr?'डॅशबोर्ड व नागरिक पोर्टलवर दिसणारी कार्यालयीन वेळ आणि पत्ता.':'Shown on your dashboard info card and ward citizen portal.'}</p>
+      </header>
+      <div className="profile-fields">
+       <label>{isMr?'कार्यालयीन वेळ':'Office timings'}<input value={form.officeTimings} onChange={e=>setForm({...form,officeTimings:e.target.value})} placeholder={isMr?'उदा. सकाळी ९ ते रात्री ९':'e.g. Mon–Sat 10 AM – 6 PM'}/></label>
+       <label>{isMr?'व्हॉट्सअॅप नंबर':'WhatsApp number'}<input maxLength="10" inputMode="numeric" value={form.whatsapp} onChange={e=>setForm({...form,whatsapp:e.target.value.replace(/\D/g,'').slice(0,10)})} placeholder="10-digit WhatsApp"/></label>
+       <label className="span-2">{isMr?'कार्यालय पत्ता':'Office address'}<input value={form.officialAddress} onChange={e=>setForm({...form,officialAddress:e.target.value})} placeholder={isMr?'जनसंपर्क कार्यालयाचा पत्ता':'Office / Sampark Karyalaya address'}/></label>
+       <label className="span-2">{isMr?'संदेश / परिचय':'Public bio / vision'}<textarea rows="2" value={form.bio} onChange={e=>setForm({...form,bio:e.target.value})} placeholder={isMr?'नागरिकांसाठी संक्षिप्त परिचय…':'Short public introduction for citizens…'}/></label>
+      </div>
+     </section>
+    )}
     <section className="profile-card">
      <header className="profile-card-head">
-      <span>{isMr?'सुरक्षा व पासवर्ड':'Security & password'}</span>
+      <div className="profile-card-title-row">
+       <span className="profile-section-badge">{isNagarRole?'04':'03'}</span>
+       <span>{isMr?'सुरक्षा व पासवर्ड':'Security & password'}</span>
+      </div>
       <p>{isMr?'सध्याचा पासवर्ड ठेवण्यासाठी रिक्त ठेवा. नवीन पासवर्ड किमान ८ अक्षरांचा असावा.':'Leave blank to keep your current password. New password must be at least 8 characters.'}</p>
      </header>
      <div className="profile-fields">
       {pwField('cur', isMr?'सध्याचा पासवर्ड':'Current password', form.currentPassword, e=>setForm({...form,currentPassword:e.target.value}), 'current-password', Boolean(form.password))}
       {pwField('nw', isMr?'नवीन पासवर्ड':'New password', form.password, e=>setForm({...form,password:e.target.value}), 'new-password', false, 8)}
       {pwField('cf', isMr?'पासवर्ड पुष्टी करा':'Confirm password', form.confirmPassword, e=>setForm({...form,confirmPassword:e.target.value}), 'new-password', false, 8)}
+      {strength && (
+       <div className="profile-pw-meter">
+        <div className={`profile-pw-bar ${strength.cls}`}><span/></div>
+        <small>{isMr?'पासवर्ड क्षमता: ':'Password strength: '}<b>{strength.label}</b>{form.confirmPassword && (form.password===form.confirmPassword ? (isMr?' · ✓ जुळतो':' · ✓ Matches') : (isMr?' · जुळत नाही':' · Does not match'))}</small>
+       </div>
+      )}
      </div>
     </section>
     <section className="profile-card">
      <header className="profile-card-head">
-      <span>{isMr?'खाते व प्रवेश':'Account & access'}</span>
+      <div className="profile-card-title-row">
+       <span className="profile-section-badge">{isNagarRole?'05':'04'}</span>
+       <span>{isMr?'खाते व प्रवेश':'Account & access'}</span>
+      </div>
      </header>
      <div className="profile-access-grid">
       <div><small>{isMr?'भूमिका':'Role'}</small><b>{roleLabel}</b></div>
@@ -803,14 +890,17 @@ function Shell({children}){
   const onFocus=()=>syncUser();
   const onPermChange=()=>syncUser();
   const onVis=()=>{if(document.visibilityState==='visible')syncUser();};
+  const onOpenProfile=()=>setShowProfile(true);
   window.addEventListener('focus',onFocus);
   window.addEventListener('ward:permissions-updated',onPermChange);
+  window.addEventListener('ward:open-profile',onOpenProfile);
   document.addEventListener('visibilitychange',onVis);
   return()=>{
    live=false;
    clearInterval(t);
    window.removeEventListener('focus',onFocus);
    window.removeEventListener('ward:permissions-updated',onPermChange);
+   window.removeEventListener('ward:open-profile',onOpenProfile);
    document.removeEventListener('visibilitychange',onVis);
   };
  },[]);

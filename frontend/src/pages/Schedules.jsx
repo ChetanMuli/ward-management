@@ -110,7 +110,7 @@ export default function Schedules() {
   const [meta, setMeta] = useState({ total: 0, page: 1, pages: 1, limit: 10 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [filter, setFilter] = useState('today');
+  const [filter, setFilter] = useState(() => new URLSearchParams(window.location.search).get('preset') || 'today');
   const [statusFilter, setStatusFilter] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);

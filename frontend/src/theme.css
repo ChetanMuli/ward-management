@@ -28549,12 +28549,27 @@ html body .team-kpi-grid.team-kpi-3{
     white-space: nowrap !important;
   }
 
-  /* Prevent iOS zoom & guarantee >=44px tap targets on inputs/selects */
-  html body :is(.complaint-search-box, .exec-search-box, .civic-dir-search, .prof-search-input-wrap) input,
-  html body :is(.exec-filter-select, .civic-dir-select, .prof-filter-select, .complaint-quick-status select, .complaint-quick-priority select){
+  /* Prevent iOS zoom & guarantee >=44px vertically-centered tap targets on inputs/selects */
+  html body .complaint-search-box input,
+  html body .exec-search-box input,
+  html body .civic-dir-search input,
+  html body .prof-search-input-wrap input{
     min-height: 44px !important;
     height: auto !important;
     font-size: 16px !important;
+  }
+  html body select.exec-filter-select,
+  html body select.civic-dir-select,
+  html body select.prof-filter-select,
+  html body .complaint-quick-status select,
+  html body .complaint-quick-priority select{
+    min-height: 44px !important;
+    height: 44px !important;
+    max-height: 44px !important;
+    line-height: normal !important;
+    padding: 0 34px 0 12px !important;
+    font-size: 16px !important;
+    display: block !important;
   }
   html body .exec-filter-chip,
   html body .civic-dir-reset,
@@ -28670,7 +28685,14 @@ html body .login-page-v2.auth-simple .auth-link-sep{
 
 /* Ensure single crisp vertically centered dropdown chevron on all selects */
 html body .user-portal .civic-dir-shell select.civic-dir-select,
-html body select:is(.exec-filter-select, .prof-filter-select, .civic-dir-select, .admin-form select, .form-grid select),
+html body .app-shell select:not([multiple]):not([size]),
+html body .user-portal select:not([multiple]):not([size]),
+html body .modal select:not([multiple]):not([size]),
+html body select.exec-filter-select,
+html body select.prof-filter-select,
+html body select.civic-dir-select,
+html body .admin-form select:not([multiple]):not([size]),
+html body .form-grid select:not([multiple]):not([size]),
 html body .complaint-quick-status select,
 html body .complaint-quick-priority select{
   appearance: none !important;
@@ -28683,6 +28705,10 @@ html body .complaint-quick-priority select{
   padding: 0 34px 0 12px !important;
   line-height: normal !important;
 }
+html body select::picker-icon{
+  display: none !important;
+  content: none !important;
+}
 html body .user-portal .civic-dir-shell select.civic-dir-select{
   height: 44px !important;
   min-height: 44px !important;
@@ -28691,16 +28717,24 @@ html body select::-ms-expand{
   display: none !important;
 }
 
-@media (max-width: 640px){
+@media (max-width: 900px){
   /* Hide raw scrollbar inside swipeable subnav pill strips */
   html body .subnav-tabs,
-  html body .portal-tabs-nav{
+  html body .portal-tabs-nav,
+  html body .team-subnav-bar{
     scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
   }
   html body .subnav-tabs::-webkit-scrollbar,
-  html body .portal-tabs-nav::-webkit-scrollbar{
+  html body .portal-tabs-nav::-webkit-scrollbar,
+  html body .team-subnav-bar::-webkit-scrollbar{
     display: none !important;
+    width: 0 !important;
+    height: 0 !important;
   }
+}
+
+@media (max-width: 640px){
 
   /* Profile Modal as a clean full-width bottom sheet on mobile */
   html body .modal.profile-modal,
@@ -28786,6 +28820,711 @@ html body select::-ms-expand{
   html body .health-tab-btn{
     flex: 1 1 100% !important;
     min-width: 0 !important;
+  }
+}
+
+/* =====================================================================
+   ADMIN PULL-TO-REFRESH UNLOCK + EXECUTIVE PROFILE THEME + NAGARSEVAK CARD
+   ===================================================================== */
+/* Unlock root document scroll in Admin panel (except split-pane Chat) so native mobile pull-to-refresh works seamlessly */
+html:has(.app-shell):not(:has(.content-chat)),
+html:has(.app-shell):not(:has(.content-chat)) body,
+html:has(.app-shell):not(:has(.content-chat)) #root{
+  height: auto !important;
+  min-height: 100dvh !important;
+  max-height: none !important;
+  overflow-x: clip !important;
+  overflow-y: visible !important;
+  overscroll-behavior-y: auto !important;
+}
+html body .app-shell:not(:has(.content-chat)),
+html body .app-shell:not(:has(.content-chat)) .main,
+html body .app-shell:not(:has(.content-chat)) .content{
+  height: auto !important;
+  max-height: none !important;
+  overflow-y: visible !important;
+  overscroll-behavior-y: auto !important;
+}
+html body .app-shell:not(:has(.content-chat)) .main{
+  overflow-x: clip !important;
+}
+@media (max-width: 900px){
+  html:has(.app-shell):not(:has(.content-chat)),
+  html:has(.app-shell):not(:has(.content-chat)) body,
+  html:has(.app-shell):not(:has(.content-chat)) #root,
+  html body .app-shell:not(:has(.content-chat)),
+  html body .app-shell:not(:has(.content-chat)) .main,
+  html body .app-shell:not(:has(.content-chat)) .content{
+    height: auto !important;
+    max-height: none !important;
+    overflow-x: clip !important;
+    overflow-y: visible !important;
+    overscroll-behavior-y: auto !important;
+  }
+}
+html body .app-shell:not(:has(.content-chat)) .topbar{
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 45 !important;
+  box-shadow: 0 1px 0 #e2e8f0, 0 4px 12px rgba(15, 23, 42, 0.03) !important;
+}
+
+/* Executive Profile Modal Theme (User, Employee, Nagarsevak, Sub Master, Master Admin) */
+html body .modal.profile-modal,
+html body .profile-modal{
+  border: 1px solid #dce5ef !important;
+  box-shadow: 0 25px 60px -12px rgba(15, 23, 42, 0.25) !important;
+}
+html body .profile-modal .modal-header,
+html body .profile-modal .profile-modal-header{
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%) !important;
+}
+html body .profile-editor{
+  background: #f8fafc !important;
+}
+html body .profile-id-card.profile-id-card-pro{
+  display: block !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  background: #ffffff !important;
+  border: 1px solid #dbe4ee !important;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05) !important;
+}
+html body .profile-id-banner{
+  height: 54px !important;
+  background: linear-gradient(135deg, #0f172a 0%, #134e4a 60%, #0f766e 100%) !important;
+  position: relative !important;
+}
+html body .profile-id-body{
+  display: flex !important;
+  align-items: flex-end !important;
+  gap: 16px !important;
+  padding: 0 18px 16px !important;
+  margin-top: -26px !important;
+  position: relative !important;
+  z-index: 1 !important;
+}
+html body .profile-id-card-pro .profile-hero-face{
+  width: 72px !important;
+  height: 72px !important;
+  min-width: 72px !important;
+  min-height: 72px !important;
+  flex: 0 0 72px !important;
+  border: 4px solid #ffffff !important;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14) !important;
+  background: #e2e8f0 !important;
+}
+html body .profile-id-card-pro .profile-hero-copy{
+  padding-top: 28px !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+html body .profile-hero-pills{
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+}
+html body .profile-ward-pill{
+  display: inline-flex !important;
+  align-items: center !important;
+  height: 22px !important;
+  padding: 0 9px !important;
+  border-radius: 999px !important;
+  background: #f1f5f9 !important;
+  color: #334155 !important;
+  border: 1px solid #cbd5e1 !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+}
+html body .profile-card{
+  border-radius: 16px !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03) !important;
+}
+html body .profile-card-title-row{
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+html body .profile-section-badge{
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 22px !important;
+  height: 22px !important;
+  border-radius: 7px !important;
+  background: #ecfdf5 !important;
+  border: 1px solid #a7f3d0 !important;
+  color: #0f766e !important;
+  font-size: 10.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0 !important;
+}
+html body .profile-fields .span-2{
+  grid-column: 1 / -1 !important;
+}
+html body .profile-fields textarea{
+  width: 100% !important;
+  padding: 10px 14px !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 12px !important;
+  background: #ffffff !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  color: #0f172a !important;
+  box-sizing: border-box !important;
+  resize: vertical !important;
+  font-family: inherit !important;
+}
+html body .profile-fields input:focus,
+html body .profile-fields textarea:focus{
+  border-color: #0f766e !important;
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12) !important;
+  outline: none !important;
+}
+html body .profile-pw-meter{
+  grid-column: 1 / -1 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 5px !important;
+  margin-top: 2px !important;
+}
+html body .profile-pw-bar{
+  height: 5px !important;
+  border-radius: 999px !important;
+  background: #e2e8f0 !important;
+  overflow: hidden !important;
+}
+html body .profile-pw-bar span{
+  display: block !important;
+  height: 100% !important;
+  border-radius: 999px !important;
+  transition: width 0.2s ease, background-color 0.2s ease !important;
+}
+html body .profile-pw-bar.is-weak span{ width: 34% !important; background: #ef4444 !important; }
+html body .profile-pw-bar.is-good span{ width: 68% !important; background: #f59e0b !important; }
+html body .profile-pw-bar.is-strong span{ width: 100% !important; background: #10b981 !important; }
+html body .profile-pw-meter small{
+  font-size: 12px !important;
+  color: #475569 !important;
+}
+html body .profile-actions{
+  background: #ffffff !important;
+  padding: 12px 16px !important;
+  border-radius: 14px !important;
+  border: 1px solid #e2e8f0 !important;
+}
+
+/* Dashboard Nagarsevak Info Card — Executive Desk Styling */
+html body .dash-hero-card.executive-hero-card.is-nagarsevak-card{
+  border-top: 4px solid #0f766e !important;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%) !important;
+}
+html body .dash-hero-topbar{
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  flex-wrap: wrap !important;
+  padding-bottom: 12px !important;
+  margin-bottom: 14px !important;
+  border-bottom: 1px solid #eef2f6 !important;
+}
+html body .dash-hero-quick-actions{
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  flex-wrap: wrap !important;
+}
+html body .dash-hero-action-btn{
+  height: 34px !important;
+  padding: 0 12px !important;
+  border-radius: 9px !important;
+  border: 1px solid #cbd5e1 !important;
+  background: #ffffff !important;
+  color: #1e293b !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  transition: all 0.15s ease !important;
+}
+html body .dash-hero-action-btn:hover{
+  border-color: #94a3b8 !important;
+  background: #f8fafc !important;
+}
+html body .dash-hero-action-btn.is-primary{
+  background: #0f766e !important;
+  border-color: #0f766e !important;
+  color: #ffffff !important;
+}
+html body .dash-hero-action-btn.is-primary:hover{
+  background: #115e59 !important;
+}
+html body .dash-visibility-pill{
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: 3px 9px !important;
+  border-radius: 8px !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+}
+html body .dash-visibility-pill.is-visible{
+  background: #f0f9ff !important;
+  color: #0369a1 !important;
+  border: 1px solid #bae6fd !important;
+}
+html body .dash-visibility-pill.is-hidden{
+  background: #fef3c7 !important;
+  color: #92400e !important;
+  border: 1px solid #fde68a !important;
+}
+html body .dash-party-chip{
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: 2px 9px !important;
+  border-radius: 999px !important;
+  background: #ecfdf5 !important;
+  color: #065f46 !important;
+  border: 1px solid #a7f3d0 !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+}
+html body .dash-nagar-info-grid{
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)) !important;
+  gap: 10px !important;
+  margin-top: 12px !important;
+}
+html body .dash-nagar-info-item{
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 11px !important;
+  padding: 9px 12px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 3px !important;
+  min-width: 0 !important;
+}
+html body .dash-nagar-info-item small{
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.06em !important;
+  color: #64748b !important;
+}
+html body .dash-nagar-info-item strong,
+html body .dash-nagar-info-item a{
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  color: #0f172a !important;
+  text-decoration: none !important;
+  overflow-wrap: anywhere !important;
+}
+html body .dash-nagar-info-item a:hover{
+  color: #0f766e !important;
+}
+html body .dash-nagar-bio{
+  margin: 14px 0 0 !important;
+  padding: 10px 14px !important;
+  border-radius: 10px !important;
+  background: #f1f5f9 !important;
+  border-left: 3px solid #0f766e !important;
+  font-size: 13px !important;
+  color: #334155 !important;
+  line-height: 1.55 !important;
+}
+@media (max-width: 640px){
+  html body .profile-id-body{
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 8px !important;
+    padding: 0 14px 14px !important;
+    margin-top: -30px !important;
+  }
+  html body .profile-id-card-pro .profile-hero-copy{
+    padding-top: 4px !important;
+  }
+  html body .dash-hero-quick-actions{
+    width: 100% !important;
+  }
+  html body .dash-hero-action-btn{
+    flex: 1 1 0 !important;
+    justify-content: center !important;
+    min-height: 38px !important;
+  }
+  html body .dash-nagar-info-grid{
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* =====================================================================
+   GLOBAL EXECUTIVE THEME, UNIFIED BUTTONS & ALIGNMENT ACROSS ALL PANELS
+   ===================================================================== */
+/* Unified button shape, spacing & icon alignment across Admin, User & Body Portals (Modals) */
+html body :is(.primary-btn, .ghost-btn, .danger-btn){
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  min-height: 40px !important;
+  height: auto !important;
+  padding: 8px 16px !important;
+  border-radius: 10px !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+  text-decoration: none !important;
+  cursor: pointer !important;
+  box-sizing: border-box !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease !important;
+}
+html body :is(.primary-btn, .ghost-btn, .danger-btn, .small-btn, .btn-action, .admin-act-btn, .exec-filter-chip):active:not(:disabled){
+  transform: translateY(1px);
+}
+html body :is(.primary-btn, .ghost-btn, .danger-btn, .small-btn, .btn-action, .admin-act-btn, .exec-filter-chip):disabled{
+  opacity: 0.55 !important;
+  cursor: not-allowed !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+html body :is(.primary-btn, .ghost-btn, .danger-btn, .small-btn, .btn-action, .exec-filter-chip, .health-filter-chip, .nagar-filter-pill):focus-visible{
+  outline: 2px solid #0f766e !important;
+  outline-offset: 2px !important;
+}
+
+/* Primary button hierarchy (Navy for Admin/Modals, Emerald for Citizen Portal & Profile) */
+html body .app-shell .primary-btn,
+html body .modal .primary-btn{
+  background: #1e3a5f !important;
+  border: 1px solid #1e3a5f !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 6px rgba(30, 58, 95, 0.18) !important;
+}
+html body .app-shell .primary-btn:hover:not(:disabled),
+html body .modal .primary-btn:hover:not(:disabled){
+  background: #162e4d !important;
+  border-color: #162e4d !important;
+  box-shadow: 0 4px 10px rgba(30, 58, 95, 0.24) !important;
+}
+html body .profile-modal .primary-btn,
+html body .user-portal .primary-btn,
+html body .user-portal .user-hero-actions .primary-btn,
+html body .user-complaints-page .primary-btn{
+  background: #0f766e !important;
+  border: 1px solid #0f766e !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 8px rgba(15, 118, 110, 0.22) !important;
+}
+html body .profile-modal .primary-btn:hover:not(:disabled),
+html body .user-portal .primary-btn:hover:not(:disabled),
+html body .user-portal .user-hero-actions .primary-btn:hover:not(:disabled),
+html body .user-complaints-page .primary-btn:hover:not(:disabled){
+  background: #0d5c56 !important;
+  border-color: #0d5c56 !important;
+}
+
+/* Ghost & Secondary Buttons */
+html body .ghost-btn{
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #1e293b !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+}
+html body .ghost-btn:hover:not(:disabled){
+  background: #f8fafc !important;
+  border-color: #94a3b8 !important;
+  color: #0f172a !important;
+}
+
+/* Danger Buttons */
+html body .danger-btn,
+html body .primary-btn.danger{
+  background: #dc2626 !important;
+  border: 1px solid #dc2626 !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 6px rgba(220, 38, 38, 0.18) !important;
+}
+html body .danger-btn:hover:not(:disabled),
+html body .primary-btn.danger:hover:not(:disabled){
+  background: #b91c1c !important;
+  border-color: #b91c1c !important;
+}
+html body .ghost-btn.danger,
+html body .small-btn.danger{
+  background: #fff5f5 !important;
+  border: 1px solid #fecaca !important;
+  color: #b91c1c !important;
+}
+html body .ghost-btn.danger:hover:not(:disabled),
+html body .small-btn.danger:hover:not(:disabled){
+  background: #fee2e2 !important;
+  border-color: #fca5a5 !important;
+}
+
+/* Compact Small & Inline Card Action Buttons */
+html body .small-btn{
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  min-height: 34px !important;
+  height: auto !important;
+  padding: 6px 12px !important;
+  border-radius: 8px !important;
+  border: 1px solid #cbd5e1 !important;
+  background: #ffffff !important;
+  color: #1e293b !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  box-sizing: border-box !important;
+}
+html body .small-btn:hover:not(:disabled){
+  background: #f8fafc !important;
+  border-color: #94a3b8 !important;
+}
+html body .small-btn.view-btn{
+  background: #f0f9ff !important;
+  border-color: #bae6fd !important;
+  color: #0369a1 !important;
+}
+html body .small-btn.view-btn:hover:not(:disabled){
+  background: #e0f2fe !important;
+  border-color: #7dd3fc !important;
+}
+html body .small-btn.edit-btn{
+  background: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+html body .whatsapp-btn{
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  min-height: 34px !important;
+  padding: 6px 12px !important;
+  border-radius: 8px !important;
+  background: #16a34a !important;
+  border: 1px solid #16a34a !important;
+  color: #ffffff !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+}
+html body .whatsapp-btn:hover:not(:disabled){
+  background: #15803d !important;
+}
+
+/* Page Header Alignment (Single & Multi-button actions across Admin & Citizen) */
+html body :is(.app-shell, .user-portal) .page-header{
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 14px 18px !important;
+  flex-wrap: wrap !important;
+  margin-bottom: 18px !important;
+}
+html body :is(.app-shell, .user-portal) .page-header-title-box{
+  flex: 1 1 280px !important;
+  min-width: 0 !important;
+}
+html body :is(.app-shell, .user-portal) .page-header > .primary-btn,
+html body :is(.app-shell, .user-portal) .page-header > .ghost-btn{
+  flex: 0 0 auto !important;
+  margin-left: auto !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+}
+html body :is(.app-shell, .user-portal) .page-header > div:last-child:not(:first-child){
+  flex: 0 0 auto !important;
+  margin-left: auto !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 8px !important;
+  flex-wrap: wrap !important;
+}
+
+/* Executive Toolbar — Exact Vertical Baseline Alignment */
+html body .exec-toolbar-left{
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+html body .exec-toolbar-left .exec-search-box,
+html body .exec-toolbar-left .exec-quick-ward .searchable-control,
+html body .exec-toolbar-left .exec-filter-select,
+html body .exec-toolbar-left .exec-filter-chip,
+html body .exec-toolbar-left .exec-filter-toggle-btn,
+html body .exec-toolbar-right .exec-btn-clear,
+html body .exec-toolbar-right > button{
+  height: 38px !important;
+  min-height: 38px !important;
+  max-height: 38px !important;
+  box-sizing: border-box !important;
+}
+html body .exec-toolbar-left .exec-search-box input{
+  height: 36px !important;
+  min-height: 36px !important;
+}
+html body .exec-filter-chip{
+  border-radius: 9px !important;
+  background: #fff1f2 !important;
+  border-color: #fecdd3 !important;
+  color: #be123c !important;
+}
+html body .exec-filter-chip:hover{
+  background: #ffe4e6 !important;
+  border-color: #fda4af !important;
+}
+
+/* Consistent Modal Header, Body, Footer & Card Action Alignment */
+html body .modal{
+  border-radius: 18px !important;
+  border: 1px solid #dbe4ee !important;
+  box-shadow: 0 24px 64px -12px rgba(15, 23, 42, 0.28) !important;
+}
+html body .modal-actions{
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 10px !important;
+  flex-wrap: wrap !important;
+  padding-top: 12px !important;
+  border-top: 1px solid #eef2f6 !important;
+  margin-top: 8px !important;
+}
+html body .card-actions,
+html body .exec-action-group,
+html body .team-action-btns,
+html body .complaint-actions-grid,
+html body .activation-row-actions{
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  flex-wrap: wrap !important;
+}
+
+/* Global Pagination Clean Panel & Button Alignment */
+html body :is(.global-pagination, .people-pagination, .houses-pagination, .death-pagination, .staff-pagination){
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 12px !important;
+  padding: 12px 16px !important;
+  margin-top: 16px !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+}
+html body .pagination-page.is-current{
+  background: #1e3a5f !important;
+  border-color: #1e3a5f !important;
+  color: #ffffff !important;
+}
+html body .user-portal .pagination-page.is-current{
+  background: #0f766e !important;
+  border-color: #0f766e !important;
+}
+
+@media (max-width: 800px){
+  /* Header buttons & action groups align cleanly on mobile */
+  html body :is(.app-shell, .user-portal) .page-header{
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+  }
+  html body :is(.app-shell, .user-portal) .page-header > .primary-btn,
+  html body :is(.app-shell, .user-portal) .page-header > .ghost-btn{
+    width: 100% !important;
+    min-height: 44px !important;
+    justify-content: center !important;
+  }
+  html body :is(.app-shell, .user-portal) .page-header > div:last-child:not(:first-child),
+  html body .houses-header-actions,
+  html body .sched-head-actions{
+    width: 100% !important;
+    margin-left: 0 !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    justify-content: stretch !important;
+  }
+  html body :is(.houses-header-actions, .sched-head-actions, .page-header > div:last-child:not(:first-child)) > :is(button, a){
+    flex: 1 1 140px !important;
+    min-height: 44px !important;
+    width: auto !important;
+  }
+
+  /* Toolbar controls expand comfortably to 44px tap targets on mobile */
+  html body .exec-toolbar-left .exec-search-box,
+  html body .exec-toolbar-left .exec-quick-ward,
+  html body .exec-toolbar-left .exec-quick-ward .searchable-control,
+  html body .exec-toolbar-left .exec-quick-status,
+  html body .exec-toolbar-left .exec-quick-presence,
+  html body .exec-toolbar-left .exec-filter-chip,
+  html body .exec-toolbar-left .exec-filter-toggle-btn{
+    height: auto !important;
+    min-height: 44px !important;
+    max-height: none !important;
+  }
+  html body .exec-toolbar-left .exec-filter-select{
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
+    line-height: normal !important;
+    padding: 0 34px 0 12px !important;
+    font-size: 16px !important;
+  }
+  html body .exec-toolbar-left .exec-search-box input{
+    min-height: 42px !important;
+    height: auto !important;
+    font-size: 16px !important;
+  }
+
+  /* Pagination tap targets on mobile */
+  html body :is(.global-pagination, .people-pagination, .houses-pagination, .death-pagination, .staff-pagination){
+    padding: 12px !important;
+  }
+  html body .pagination-nav .small-btn,
+  html body .pagination-controls .small-btn{
+    min-height: 38px !important;
+    min-width: 40px !important;
+    padding: 0 12px !important;
+  }
+}
+
+@media (max-width: 640px){
+  /* Consistent full-width bottom sheet modals across every screen */
+  html body .modal:not(.card-preview-modal-panel){
+    width: 100% !important;
+    max-width: 100vw !important;
+    max-height: 92dvh !important;
+    border-radius: 20px 20px 0 0 !important;
+    margin-top: auto !important;
+  }
+  html body .modal-actions{
+    flex-direction: column-reverse !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+  }
+  html body .modal-actions > :is(button, a){
+    width: 100% !important;
+    min-height: 44px !important;
+  }
+  /* Hospital / Medical card actions 2-col or equal width on mobile */
+  html body .admin-card-btn-row{
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+  html body .admin-card-btn-row .admin-act-btn{
+    flex: 1 1 100px !important;
+    min-height: 40px !important;
+    justify-content: center !important;
   }
 }
 

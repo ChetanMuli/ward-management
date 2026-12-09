@@ -370,6 +370,8 @@ export default function Dashboard() {
 
   const canViewSchedule = (isNagarsevak(user) || isEmployee(user)) && (
     can('VIEW_SCHEDULES') ||
+    can('CREATE_SCHEDULES') ||
+    can('EDIT_SCHEDULES') ||
     !permissionsOf(user).some((p) => String(p).toUpperCase().includes('SCHEDULES'))
   );
 
@@ -1012,6 +1014,45 @@ export default function Dashboard() {
       {/* EXECUTIVE DUTY HERO BANNER (Nagarsevak & Field Employee) */}
       {field && (
         <section className={`dash-hero-card executive-hero-card ${nagar ? 'is-nagarsevak-card' : 'is-employee-card'}`}>
+          <div className="dash-hero-topbar">
+            <div className="dash-hero-badges-row">
+              <span className={`dash-role-badge ${nagar ? 'badge-nagar' : 'badge-emp'}`}>
+                {nagar ? 'Nagarsevak Desk' : 'Field Officer'}
+              </span>
+              {nagar && data.user?.wardSeat && (
+                <span className="dash-seat-badge">Seat {data.user.wardSeat}</span>
+              )}
+              <span className="dash-status-pill">
+                <span className="status-live-dot" />
+                Active Panel
+              </span>
+              {nagar && (
+                <span className={`dash-visibility-pill ${data.user?.residentVisible === false ? 'is-hidden' : 'is-visible'}`}>
+                  {data.user?.residentVisible === false ? 'Portal: Hidden from Citizens' : 'Citizen Portal: Live'}
+                </span>
+              )}
+            </div>
+
+            {nagar && (
+              <div className="dash-hero-quick-actions">
+                <button
+                  type="button"
+                  className="dash-hero-action-btn"
+                  onClick={() => window.dispatchEvent(new CustomEvent('ward:open-profile'))}
+                >
+                  Edit Profile
+                </button>
+                <button
+                  type="button"
+                  className="dash-hero-action-btn is-primary"
+                  onClick={() => navigate('/portal-management')}
+                >
+                  Ward Portal ↗
+                </button>
+              </div>
+            )}
+          </div>
+
           <div className="dash-hero-main-row">
             <div className="dash-hero-avatar-wrap">
               <FaceAvatar
@@ -1022,35 +1063,48 @@ export default function Dashboard() {
             </div>
 
             <div className="dash-hero-details">
-              <div className="dash-hero-badges-row">
-                <span className={`dash-role-badge ${nagar ? 'badge-nagar' : 'badge-emp'}`}>
-                  {nagar ? 'Nagarsevak' : 'Field Officer'}
-                </span>
-                {nagar && data.user?.wardSeat && (
-                  <span className="dash-seat-badge">Seat {data.user.wardSeat}</span>
-                )}
-              </div>
-
               <h2 className="dash-hero-name">{data.user?.name || user?.name}</h2>
 
               <div className="dash-hero-scope-line">
                 <span className="dash-scope-text">
                   <strong>Ward:</strong> {scopeText}
                 </span>
+                {nagar && data.user?.partyName && (
+                  <span className="dash-party-chip">{data.user.partyName}</span>
+                )}
               </div>
 
-              {(nagar && (data.user?.partyName || data.user?.officialAddress)) && (
-                <div className="dash-hero-meta-row">
-                  {data.user?.partyName && (
-                    <span className="dash-hero-meta-item">
-                      <strong>Party:</strong> {data.user.partyName}
-                    </span>
+              {nagar && (
+                <div className="dash-nagar-info-grid">
+                  {(data.user?.mobile || user?.mobile) && (
+                    <div className="dash-nagar-info-item">
+                      <small>Contact</small>
+                      <a href={`tel:${data.user?.mobile || user?.mobile}`} className="dash-tel-link">
+                        📞 {data.user?.mobile || user?.mobile}
+                      </a>
+                    </div>
                   )}
-                  {data.user?.officialAddress && (
-                    <span className="dash-hero-meta-item">
-                      <strong>Office:</strong> {data.user.officialAddress}
-                    </span>
+                  {data.user?.whatsapp && (
+                    <div className="dash-nagar-info-item">
+                      <small>WhatsApp</small>
+                      <a
+                        href={`https://wa.me/${String(data.user.whatsapp).replace(/\D/g, '').length === 10 ? '91' + String(data.user.whatsapp).replace(/\D/g, '') : String(data.user.whatsapp).replace(/\D/g, '')}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="dash-tel-link"
+                      >
+                        💬 {data.user.whatsapp}
+                      </a>
+                    </div>
                   )}
+                  <div className="dash-nagar-info-item">
+                    <small>Office Timings</small>
+                    <strong>{data.user?.officeTimings || 'Add office hours in Profile'}</strong>
+                  </div>
+                  <div className="dash-nagar-info-item">
+                    <small>Office Address</small>
+                    <strong>{data.user?.officialAddress || 'Add office address in Profile'}</strong>
+                  </div>
                 </div>
               )}
 
@@ -1061,9 +1115,9 @@ export default function Dashboard() {
                   </span>
                   {empManager && (
                     <span className="dash-hero-meta-item">
-                      <strong>Nagarsevak:</strong>{' '}
+                      <strong>Reporting Nagarsevak:</strong>{' '}
                       <a href={`tel:${empManager.mobile}`} className="dash-tel-link" title="Tap to call Nagarsevak">
-                        {empManager.name} ({empManager.mobile || 'Call'})
+                        {empManager.name} {empManager.mobile ? `(${empManager.mobile})` : ''}
                       </a>
                     </span>
                   )}
@@ -1071,6 +1125,10 @@ export default function Dashboard() {
               )}
             </div>
           </div>
+
+          {nagar && data.user?.bio && (
+            <p className="dash-nagar-bio">{data.user.bio}</p>
+          )}
 
           {/* Employee assigned areas / colonies */}
           {employee && (
@@ -1188,7 +1246,7 @@ export default function Dashboard() {
                 <button type="button" className="primary-btn schedule-add-btn" onClick={openAddScheduleModal}>
                   + Add
                 </button>
-                <button type="button" className="schedule-view-all-btn" onClick={() => navigate('/schedules')}>
+                <button type="button" className="schedule-view-all-btn" onClick={() => navigate(`/schedules?preset=${encodeURIComponent(scheduleFilter || 'today')}`)}>
                   Full list →
                 </button>
               </div>

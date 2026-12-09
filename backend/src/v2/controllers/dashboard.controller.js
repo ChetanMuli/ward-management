@@ -1,6 +1,6 @@
 const { Op, QueryTypes } = require('sequelize');
 const sequelize = require('../../config/database');
-const { House, Family, Person, PersonBirthday, VoterProfile, Complaint, Area, Ward, User, Role, Employee, Apartment, Hospital, Shop } = require('../../models');
+const { House, Family, Person, PersonBirthday, VoterProfile, Complaint, Area, Ward, User, Role, Employee, Apartment, Hospital, Shop, WardNagarsevakSubscription } = require('../../models');
 const { EmployeeUser } = require('../../models/roleLogins.model');
 const { success } = require('../../utils/apiResponse');
 const asyncHandler = require('../../utils/asyncHandler');
@@ -204,9 +204,19 @@ const summary = asyncHandler(async (req, res) => {
   const todayVarshashraddha=0;
   const todayDeaths=todayDahava;
   let extraUser = null;
+  let subInfo = null;
   if (req.user.roleName === 'NAGARSEVAK') {
-    const pMap = await nagarsevakPublicByIds([req.user.id]);
+    const [pMap, sub] = await Promise.all([
+      nagarsevakPublicByIds([req.user.id]),
+      req.user.wardId
+        ? WardNagarsevakSubscription.findOne({
+            where: { nagarsevakUserId: req.user.id, wardId: req.user.wardId },
+            attributes: ['isPurchased', 'residentVisible', 'expiresAt', 'notes']
+          }).catch(() => null)
+        : null
+    ]);
     extraUser = pMap.get(String(req.user.id));
+    subInfo = sub;
   }
   const userInfo = {
     id: req.user.id,
@@ -219,6 +229,10 @@ const summary = asyncHandler(async (req, res) => {
     wardSeat: extraUser?.wardSeat || req.user.wardSeat || null,
     partyName: extraUser?.partyName || req.user.partyName || null,
     officialAddress: extraUser?.officialAddress || req.user.officialAddress || null,
+    officeTimings: extraUser?.officeTimings || null,
+    whatsapp: extraUser?.whatsapp || null,
+    bio: extraUser?.bio || null,
+    residentVisible: subInfo ? Boolean(subInfo.residentVisible) : null,
     photo: extraUser?.photo || req.user.photo || null
   };
 
@@ -259,9 +273,12 @@ const summary = asyncHandler(async (req, res) => {
         id: emp.manager.id,
         name: emp.manager.name,
         mobile: emp.manager.mobile,
+        email: emp.manager.email,
         partyName: managerExtra?.partyName || null,
         wardSeat: managerExtra?.wardSeat || null,
         officialAddress: managerExtra?.officialAddress || null,
+        officeTimings: managerExtra?.officeTimings || null,
+        whatsapp: managerExtra?.whatsapp || null,
         photo: managerExtra?.photo || null,
       } : null,
       assignedAreaIds: areaIds,
