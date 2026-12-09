@@ -29532,14 +29532,46 @@ html body .user-portal .pagination-page.is-current{
    USER PANEL PORTRAIT FRAME + LOGIN ACTIONS + REPORTS STUDIO + FIELD DESK THEME
    ===================================================================== */
 
-/* 1. User Panel Nagarsevak Portrait rounded-square fit */
+/* 1. User Panel Nagarsevak Portrait — Large Circular Portrait */
+html body .user-portal .nagar-photo-frame,
+html body .nagar-photo-frame{
+  width: 148px !important;
+  height: 148px !important;
+  min-width: 148px !important;
+  min-height: 148px !important;
+  border-radius: 50% !important;
+  padding: 4px !important;
+  background: linear-gradient(135deg, #0f766e 0%, #0284c7 55%, #2563eb 100%) !important;
+  box-shadow: 0 12px 28px rgba(15, 118, 110, 0.22) !important;
+}
 html body .user-portal .nagar-photo-frame .user-avatar,
 html body .user-portal .nagar-photo-frame img.user-avatar,
 html body .user-portal .nagar-photo-frame .nagar-portrait-avatar,
 html body .nagar-photo-frame .user-avatar,
-html body .nagar-photo-frame img.user-avatar{
-  border-radius: 16px !important;
+html body .nagar-photo-frame img.user-avatar,
+html body .nagar-portrait-avatar{
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 50% !important;
   object-fit: cover !important;
+  border: 3px solid #ffffff !important;
+}
+html body .nagar-verified-badge{
+  bottom: 4px !important;
+  right: 4px !important;
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 50% !important;
+  border: 2.5px solid #ffffff !important;
+}
+@media (max-width: 900px){
+  html body .user-portal .nagar-photo-frame,
+  html body .nagar-photo-frame{
+    width: 124px !important;
+    height: 124px !important;
+    min-width: 124px !important;
+    min-height: 124px !important;
+  }
 }
 
 /* 2. Login Page Footer Actions — Clean Aligned 2-Col Action Grid */
@@ -29664,6 +29696,7 @@ html body .reports-studio-page .report-studio-panel{
   border-radius: 16px !important;
   padding: 20px !important;
   gap: 16px !important;
+  text-align: left !important;
 }
 html body .reports-studio-page .report-section-head{
   display: flex !important;
@@ -29671,12 +29704,19 @@ html body .reports-studio-page .report-section-head{
   justify-content: space-between !important;
   gap: 12px !important;
   flex-wrap: wrap !important;
+  width: 100% !important;
+  text-align: left !important;
+}
+html body .reports-studio-page .report-section-head > div:first-child{
+  text-align: left !important;
+  flex: 1 1 240px !important;
 }
 html body .reports-studio-page .report-section-head h3{
   margin: 3px 0 0 !important;
   font-size: 16px !important;
   font-weight: 800 !important;
   color: #0f172a !important;
+  text-align: left !important;
 }
 html body .reports-studio-page .report-step-tag{
   display: inline-block !important;
@@ -29685,10 +29725,13 @@ html body .reports-studio-page .report-step-tag{
   letter-spacing: 0.08em !important;
   color: #0f766e !important;
   text-transform: uppercase !important;
+  text-align: left !important;
 }
 html body .reports-studio-page .report-step-divider{
-  padding-top: 4px !important;
+  padding-top: 6px !important;
   border-top: 1px dashed #e2e8f0 !important;
+  width: 100% !important;
+  text-align: left !important;
 }
 html body .reports-studio-page .report-scope-copy{
   display: flex !important;
@@ -29889,14 +29932,24 @@ html body .admin-dashboard-page.is-field-desk .dash-hero-title-line{
   gap: 10px !important;
   flex-wrap: wrap !important;
 }
-html body .admin-dashboard-page.is-field-desk .dash-hero-avatar{
-  width: 74px !important;
-  height: 74px !important;
-  min-width: 74px !important;
-  min-height: 74px !important;
-  border-radius: 18px !important;
-  border: 2px solid #ffffff !important;
-  box-shadow: 0 0 0 2px #cbd5e1, 0 6px 16px rgba(15, 23, 42, 0.12) !important;
+html body .admin-dashboard-page.is-field-desk .dash-hero-avatar,
+html body .admin-dashboard-page.is-field-desk .dash-hero-avatar-wrap .user-avatar{
+  width: 108px !important;
+  height: 108px !important;
+  min-width: 108px !important;
+  min-height: 108px !important;
+  border-radius: 50% !important;
+  object-fit: cover !important;
+  border: 3px solid #ffffff !important;
+  box-shadow: 0 0 0 2.5px #0f766e, 0 8px 20px rgba(15, 23, 42, 0.14) !important;
+}
+html body .dash-manager-card .manager-avatar,
+html body .dash-emp-card .emp-avatar,
+html body .profile-id-card .user-avatar,
+html body .ward-rep-card .user-avatar,
+html body .staff-face-lg{
+  border-radius: 50% !important;
+  object-fit: cover !important;
 }
 html body .admin-dashboard-page.is-field-desk .dash-quick-command-strip{
   display: flex !important;
@@ -29950,6 +30003,13 @@ html body .admin-dashboard-page.is-field-desk .dash-cmd-chip em{
   html body .admin-dashboard-page.is-field-desk .dash-hero-body-pad{
     padding: 14px !important;
   }
+  html body .admin-dashboard-page.is-field-desk .dash-hero-avatar,
+  html body .admin-dashboard-page.is-field-desk .dash-hero-avatar-wrap .user-avatar{
+    width: 92px !important;
+    height: 92px !important;
+    min-width: 92px !important;
+    min-height: 92px !important;
+  }
   html body .admin-dashboard-page.is-field-desk .dash-quick-command-strip{
     flex-wrap: nowrap !important;
     overflow-x: auto !important;
@@ -29971,6 +30031,119 @@ html body .admin-dashboard-page.is-field-desk .dash-cmd-chip em{
   }
   html body .admin-dashboard-page.is-field-desk .dash-agenda-grid{
     grid-template-columns: 1fr !important;
+  }
+  html body .citizen-preview-bar .preview-bar-left{
+    flex: 0 0 auto !important;
+  }
+}
+
+/* 5. Hospitals & Medical Stores — Clean Executive Emergency Helplines Bar */
+html body .civic-health-emergency-bar{
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-left: 4px solid #dc2626 !important;
+  border-radius: 16px !important;
+  padding: 14px 16px !important;
+  gap: 12px !important;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05) !important;
+}
+html body .civic-health-emergency-bar .emergency-bar-left{
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  min-width: 0 !important;
+}
+html body .civic-health-emergency-bar .emergency-alert-pulse{
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px !important;
+  border-radius: 50% !important;
+  background: #fef2f2 !important;
+  border: 1px solid #fecaca !important;
+  display: grid !important;
+  place-items: center !important;
+  font-size: 20px !important;
+}
+html body .civic-health-emergency-bar .emergency-alert-copy strong{
+  color: #0f172a !important;
+  font-size: 14.5px !important;
+  font-weight: 800 !important;
+  display: block !important;
+}
+html body .civic-health-emergency-bar .emergency-alert-copy span{
+  color: #64748b !important;
+  font-size: 12.5px !important;
+  display: block !important;
+  margin-top: 2px !important;
+}
+html body .civic-health-emergency-bar .emergency-hotline-btn{
+  background: #fff5f5 !important;
+  border: 1px solid #fecaca !important;
+  border-radius: 12px !important;
+  padding: 8px 12px !important;
+  color: #991b1b !important;
+  transition: all 0.15s ease !important;
+}
+html body .civic-health-emergency-bar .emergency-hotline-btn:hover{
+  background: #dc2626 !important;
+  border-color: #dc2626 !important;
+  color: #ffffff !important;
+}
+html body .civic-health-emergency-bar .emergency-hotline-btn:hover small,
+html body .civic-health-emergency-bar .emergency-hotline-btn:hover strong{
+  color: #ffffff !important;
+}
+html body .civic-health-emergency-bar .emergency-hotline-btn small{
+  color: #b91c1c !important;
+  font-weight: 700 !important;
+}
+html body .civic-health-emergency-bar .emergency-hotline-btn strong{
+  color: #0f172a !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+}
+@media (max-width: 900px){
+  html body .civic-health-emergency-bar{
+    flex-direction: column !important;
+    align-items: stretch !important;
+    padding: 12px 14px !important;
+    gap: 12px !important;
+  }
+  html body .civic-health-emergency-bar .emergency-bar-left{
+    flex: 0 0 auto !important;
+    width: 100% !important;
+  }
+  html body .civic-health-emergency-bar .emergency-bar-actions{
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+  html body .civic-health-emergency-bar .emergency-hotline-btn{
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+    gap: 4px !important;
+    padding: 10px 6px !important;
+    min-width: 0 !important;
+  }
+  html body .civic-health-emergency-bar .emergency-hotline-btn .hotline-details{
+    align-items: center !important;
+    gap: 2px !important;
+    width: 100% !important;
+  }
+  html body .civic-health-emergency-bar .emergency-hotline-btn small{
+    font-size: 10px !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    line-height: 1.15 !important;
+    text-align: center !important;
+  }
+  html body .civic-health-emergency-bar .emergency-hotline-btn strong{
+    font-size: 15px !important;
+    line-height: 1.1 !important;
   }
 }
 

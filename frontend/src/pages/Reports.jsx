@@ -658,7 +658,7 @@ export default function Reports() {
             disabled={busy || counting}
             onClick={excel}
           >
-            {busy && busyFormat === 'xlsx' ? 'Generating Excel…' : <><span>⤓</span> {isBundle ? 'Download All Sheets (.xlsx)' : 'Download Excel (.xlsx)'}</>}
+            {busy && busyFormat === 'xlsx' ? 'Generating…' : <><span>⤓</span> {isBundle ? 'Export All (.xlsx)' : 'Export Excel (.xlsx)'}</>}
           </button>
           <button
             type="button"
@@ -667,7 +667,7 @@ export default function Reports() {
             title={isBundle ? 'PDF is available after you pick one report type' : 'Download Executive Landscape PDF'}
             onClick={pdf}
           >
-            {busy && busyFormat === 'pdf' ? 'Preparing PDF…' : <><span>📄</span> Download Executive PDF</>}
+            {busy && busyFormat === 'pdf' ? 'Preparing PDF…' : <><span>📄</span> Export PDF (.pdf)</>}
           </button>
           {!isBundle && (
             <button
@@ -676,7 +676,7 @@ export default function Reports() {
               disabled={busy || previewLoading || counting}
               onClick={togglePreview}
             >
-              {previewLoading ? 'Loading preview…' : (previewRows !== null ? 'Hide Sample' : 'Preview Sample (10)')}
+              {previewLoading ? 'Loading…' : (previewRows !== null ? 'Hide Sample' : 'Preview (10)')}
             </button>
           )}
           {hasActiveFilters && (
