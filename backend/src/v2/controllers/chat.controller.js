@@ -510,6 +510,9 @@ const listGroups = asyncHandler(async (req, res) => {
 
   const memberships = await Chat.Member.findAll({ where: { userId: req.user.id }, attributes: ['groupId'] });
   const memberGroupIds = new Set(memberships.map(x => String(x.groupId)));
+  const wardsWithNagarCommunity = new Set(
+    rows.filter(g => g.type === 'WARD' && g.nagarsevakUserId).map(g => String(g.wardId))
+  );
 
   const visibleRows = rows.filter(g => {
     const inWard = req.user.roleName === 'SUPER_ADMIN' || String(g.wardId) === String(req.user.wardId || '') || (allowed && allowed.map(String).includes(String(g.wardId)));
@@ -519,8 +522,12 @@ const listGroups = asyncHandler(async (req, res) => {
       const visible = new Set((visibleMap.get(String(g.wardId)) || []).map(String));
       if (!visible.has(gNagarId)) return false;
     }
+    // Avoid showing duplicate legacy ward-wide room alongside Nagarsevak community rooms in the same ward
+    if (g.type === 'WARD' && !gNagarId && wardsWithNagarCommunity.has(String(g.wardId))) {
+      return false;
+    }
     if (req.user.roleName === 'NAGARSEVAK') {
-      if (g.type === 'WARD') return gNagarId === String(req.user.id) || !gNagarId;
+      if (g.type === 'WARD') return gNagarId === String(req.user.id);
       if (g.type === 'NAGARSEVAK') return gNagarId === String(req.user.id);
       return String(g.createdByUserId) === String(req.user.id) || memberGroupIds.has(String(g.id));
     }
@@ -528,7 +535,7 @@ const listGroups = asyncHandler(async (req, res) => {
       if (String(g.wardId) !== String(req.user.wardId)) return false;
       const managerId = req.user.employeeProfile?.managerUserId;
       if (g.type === 'WARD') {
-        return managerId ? (gNagarId === String(managerId) || !gNagarId) : !gNagarId;
+        return managerId ? gNagarId === String(managerId) : !gNagarId;
       }
       if (g.type === 'NAGARSEVAK') {
         return !managerId || gNagarId === String(managerId);
@@ -538,11 +545,11 @@ const listGroups = asyncHandler(async (req, res) => {
     if (req.user.roleName === 'CITIZEN') {
       if (String(g.wardId) !== String(req.user.wardId)) return false;
       if (reqNagarId) {
-        if (g.type === 'WARD') return gNagarId === reqNagarId || !gNagarId;
+        if (g.type === 'WARD') return gNagarId === reqNagarId;
         if (g.type === 'NAGARSEVAK') return gNagarId === reqNagarId;
         return false;
       }
-      if (g.type === 'WARD') return gNagarId ? citizenVisible.has(gNagarId) : true;
+      if (g.type === 'WARD') return gNagarId ? citizenVisible.has(gNagarId) : !wardsWithNagarCommunity.has(String(g.wardId));
       if (g.type === 'NAGARSEVAK') return citizenVisible.has(gNagarId);
       return false;
     }

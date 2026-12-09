@@ -744,7 +744,7 @@ export default function UserPanel({ plainMode = false } = {}) {
               <span>{language === 'mr' ? 'रुग्णवाहिका 108' : '108 Ambulance'}</span>
             </a>
             <button type="button" onClick={() => go('/hospitals')} className="user-text-btn">
-              {language === 'mr' ? 'पूर्ण यादी पहा →' : 'View directory →'}
+              {language === 'mr' ? 'सर्व पहा →' : 'View all →'}
             </button>
           </div>
         </div>
@@ -788,8 +788,24 @@ export default function UserPanel({ plainMode = false } = {}) {
           <Loading />
         ) : (
           (() => {
-            const shownHospitals = healthFilter === 'MEDICALS' ? [] : (hospitals || []).slice(0, healthFilter === 'HOSPITALS' ? 4 : 2);
-            const shownMedicals = healthFilter === 'HOSPITALS' ? [] : (medicals || []).slice(0, healthFilter === 'MEDICALS' ? 4 : 2);
+            const allHosp = hospitals || [];
+            const allMed = medicals || [];
+            let shownHospitals = [];
+            let shownMedicals = [];
+            if (healthFilter === 'HOSPITALS') {
+              shownHospitals = allHosp.slice(0, 2);
+            } else if (healthFilter === 'MEDICALS') {
+              shownMedicals = allMed.slice(0, 2);
+            } else {
+              if (allHosp.length && allMed.length) {
+                shownHospitals = allHosp.slice(0, 1);
+                shownMedicals = allMed.slice(0, 1);
+              } else if (allHosp.length) {
+                shownHospitals = allHosp.slice(0, 2);
+              } else {
+                shownMedicals = allMed.slice(0, 2);
+              }
+            }
             if (!shownHospitals.length && !shownMedicals.length) {
               return (
                 <div className="user-mini-empty user-health-empty">

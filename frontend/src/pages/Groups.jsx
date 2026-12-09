@@ -287,7 +287,23 @@ function GroupPage() {
   const [directThreads, setDirectThreads] = useState([]);
   const [replyCitizen, setReplyCitizen] = useState(null);
   const [isMobile, setIsMobile] = useState(() => (typeof window !== 'undefined' ? window.innerWidth <= 800 : false));
+  const [attachMenuOpen, setAttachMenuOpen] = useState(false);
+  const attachMenuRef = useRef(null);
+  const photoInputRef = useRef(null);
+  const videoInputRef = useRef(null);
+  const docInputRef = useRef(null);
   const handledQueryGroupRef = useRef('');
+
+  useEffect(() => {
+    if (!attachMenuOpen) return;
+    const closeAttach = (e) => {
+      if (attachMenuRef.current && !attachMenuRef.current.contains(e.target)) {
+        setAttachMenuOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', closeAttach, true);
+    return () => document.removeEventListener('pointerdown', closeAttach, true);
+  }, [attachMenuOpen]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
@@ -303,7 +319,10 @@ function GroupPage() {
       if (e.key === 'Escape' && lightboxImage) {
         setLightboxImage(null);
       }
-      if (e.key === 'Escape') setMsgMenuId('');
+      if (e.key === 'Escape') {
+        setMsgMenuId('');
+        setAttachMenuOpen(false);
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => {
@@ -1264,32 +1283,80 @@ function GroupPage() {
 
                   {/* Main Composition Row */}
                   <div className="wa-compose-row">
-                    {/* Camera Button to open live camera directly */}
-                    <button
-                      type="button"
-                      className="wa-camera-btn"
-                      onClick={() => setCameraModalOpen(true)}
-                      title={isMr ? 'कॅमेऱ्याने फोटो काढा' : 'Take photo with camera'}
-                      aria-label={isMr ? 'कॅमेरा उघडा' : 'Open camera'}
-                    >
-                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-                        <circle cx="12" cy="13" r="4"></circle>
-                      </svg>
-                    </button>
+                    {/* WhatsApp-style Pin Menu (Camera, Photos, Video, Document) */}
+                    <div className="wa-attach-wrap" ref={attachMenuRef}>
+                      {attachMenuOpen && (
+                        <div className="wa-attach-sheet" role="menu" aria-label={isMr ? 'फाइल जोडा' : 'Attach media or document'}>
+                          <button
+                            type="button"
+                            className="wa-attach-option"
+                            onClick={() => { setAttachMenuOpen(false); docInputRef.current?.click(); }}
+                          >
+                            <span className="wa-attach-option-ico is-doc">📄</span>
+                            <span>{isMr ? 'दस्तऐवज' : 'Document'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="wa-attach-option"
+                            onClick={() => { setAttachMenuOpen(false); setCameraModalOpen(true); }}
+                          >
+                            <span className="wa-attach-option-ico is-cam">📷</span>
+                            <span>{isMr ? 'कॅमेरा' : 'Camera'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="wa-attach-option"
+                            onClick={() => { setAttachMenuOpen(false); photoInputRef.current?.click(); }}
+                          >
+                            <span className="wa-attach-option-ico is-img">🖼️</span>
+                            <span>{isMr ? 'फोटो' : 'Photos'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="wa-attach-option"
+                            onClick={() => { setAttachMenuOpen(false); videoInputRef.current?.click(); }}
+                          >
+                            <span className="wa-attach-option-ico is-vid">🎬</span>
+                            <span>{isMr ? 'व्हिडिओ' : 'Video'}</span>
+                          </button>
+                        </div>
+                      )}
 
-                    {/* Attachment Button for gallery photos, videos, and PDFs */}
-                    <label className="chat-image-picker wa-attach" title={isMr ? 'फोटो, व्हिडिओ किंवा PDF जोडा' : 'Attach photo, video or PDF'}>
-                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
-                      </svg>
-                      <input 
-                        ref={fileRef} 
-                        type="file" 
-                        accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime,application/pdf,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.mp4,.webm,.mov" 
-                        onChange={e => chooseAttachment(e.target.files?.[0])}
+                      <button
+                        type="button"
+                        className={`wa-pin-btn ${attachMenuOpen ? 'is-open' : ''}`}
+                        onClick={() => setAttachMenuOpen(v => !v)}
+                        title={isMr ? 'फोटो, व्हिडिओ, कॅमेरा किंवा दस्तऐवज जोडा' : 'Attach photo, video, camera or document'}
+                        aria-label={isMr ? 'फाइल जोडा' : 'Attach file'}
+                        aria-expanded={attachMenuOpen}
+                      >
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
+                        </svg>
+                      </button>
+
+                      <input
+                        ref={photoInputRef}
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="camera-hidden-input"
+                        onChange={e => { chooseAttachment(e.target.files?.[0]); e.target.value = ''; }}
                       />
-                    </label>
+                      <input
+                        ref={videoInputRef}
+                        type="file"
+                        accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
+                        className="camera-hidden-input"
+                        onChange={e => { chooseAttachment(e.target.files?.[0]); e.target.value = ''; }}
+                      />
+                      <input
+                        ref={docInputRef}
+                        type="file"
+                        accept="application/pdf,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv"
+                        className="camera-hidden-input"
+                        onChange={e => { chooseAttachment(e.target.files?.[0]); e.target.value = ''; }}
+                      />
+                    </div>
 
                     <div className="wa-input-pill">
                       <textarea 

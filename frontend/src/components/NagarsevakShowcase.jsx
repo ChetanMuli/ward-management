@@ -124,6 +124,7 @@ export default function NagarsevakShowcase({
     : (ward?.wardNumber ? formatWardNumber(ward.wardNumber, isMr ? 'mr' : 'en') : '');
   const wardName = ward?.name ? ward.name : '';
   const officialAddress = current.officialAddress || '';
+  const officeTimings = current.officeTimings || '';
   const bio = current.bio || '';
   const mobile = current.mobile || '';
   const whatsappNum = current.whatsapp || mobile;
@@ -221,10 +222,36 @@ export default function NagarsevakShowcase({
             </div>
 
             {/* Vision / Bio Quote Card */}
-            <div className="nagar-bio-quote">
-              <span className="nagar-quote-symbol">“</span>
-              <p>{bio}</p>
-            </div>
+            {bio ? (
+              <div className="nagar-bio-quote">
+                <span className="nagar-quote-symbol">“</span>
+                <p>{bio}</p>
+              </div>
+            ) : (
+              <p className="nagar-default-lede">
+                {isMr
+                  ? 'प्रभागातील नागरिकांच्या तक्रारींचे निवारण आणि मूलभूत सोयी-सुविधांच्या विकासासाठी सदैव कटिबद्ध.'
+                  : 'Dedicated to responsive citizen grievance resolution, ward infrastructure, and transparent public service.'}
+              </p>
+            )}
+
+            {/* Office Address & Timings Strip */}
+            {(officialAddress || officeTimings || email) && (
+              <div className="nagar-office-strip">
+                {officialAddress && (
+                  <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="nagar-office-pill" title={isMr ? 'नकाशावर पत्ता पहा' : 'Open address in Maps'}>
+                    <span>📍</span>
+                    <span>{officialAddress}</span>
+                  </a>
+                )}
+                {officeTimings && (
+                  <span className="nagar-office-pill is-static">
+                    <span>🕒</span>
+                    <span>{officeTimings}</span>
+                  </span>
+                )}
+              </div>
+            )}
 
             {/* Quick Citizen Outreach Action Bar */}
             <div className="nagar-action-bar">
