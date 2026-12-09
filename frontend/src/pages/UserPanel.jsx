@@ -470,7 +470,8 @@ export default function UserPanel({ plainMode = false } = {}) {
         const hb = Number(b.homeOrderIndex);
         if (Number.isFinite(ha) && Number.isFinite(hb) && ha !== hb) return ha - hb;
         return Number(a.orderIndex ?? a.order_index ?? 0) - Number(b.orderIndex ?? b.order_index ?? 0);
-      });
+      })
+      .slice(0, 5);
   }, [portalGallery, portalConfig, citizenWardId]);
 
   return (
@@ -655,7 +656,7 @@ export default function UserPanel({ plainMode = false } = {}) {
             language={language}
             showGallery={portalConfig?.showGalleryPreview !== false}
             minimalWork={true}
-            minimalCount={Math.max(featuredGallery.length, 1)}
+            minimalCount={5}
             portalGallery={featuredGallery}
             portalConfig={portalConfig}
             onOpenGallery={() => go('/gallery')}

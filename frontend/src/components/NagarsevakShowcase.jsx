@@ -347,6 +347,7 @@ export default function NagarsevakShowcase({
 
               <div className="nagar-minimal-work-grid">
                 {(Array.isArray(portalGallery) ? galleryItems : galleryItems.filter((i) => onHomeWork(i)))
+                  .slice(0, minimalCount || 5)
                   .map((item, index) => {
                   const fullIndex = filteredGallery.findIndex(g => g.id === item.id);
                   const targetIdx = fullIndex !== -1 ? fullIndex : index;

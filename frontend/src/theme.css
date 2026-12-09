@@ -27946,18 +27946,15 @@ html body .user-portal .user-quick-close-btn{
   cursor: pointer !important;
 }
 
-/* Nagarsevak Info Card Professional Layout */
-html body .nagar-spotlight-card{
-  border-radius: 20px !important;
-  border: 1px solid #dbe4f0 !important;
-  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%) !important;
-  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06) !important;
-  overflow: hidden !important;
+/* Nagarsevak Info Card — Clean Neutral Executive Header (No Blue Tint) */
+html body .nagar-spotlight-card::before{
+  display: none !important;
 }
+html body .user-portal .nagar-spotlight-header,
 html body .nagar-spotlight-header{
-  background: linear-gradient(90deg, #f8fafc 0%, #eff6ff 100%) !important;
+  background: #ffffff !important;
   border-bottom: 1px solid #e2e8f0 !important;
-  padding: 12px 18px !important;
+  padding: 14px 18px 12px !important;
   margin: 0 0 18px !important;
   display: flex !important;
   flex-wrap: wrap !important;
@@ -27969,7 +27966,8 @@ html body .nagar-spotlight-header .nagar-header-left{
   display: flex !important;
   flex-direction: column !important;
   align-items: flex-start !important;
-  gap: 2px !important;
+  gap: 3px !important;
+  min-width: 0 !important;
 }
 html body .nagar-spotlight-header .nagar-kicker-badge{
   background: transparent !important;
@@ -27983,17 +27981,19 @@ html body .nagar-spotlight-header .nagar-kicker-badge{
   text-transform: uppercase !important;
 }
 html body .nagar-spotlight-header .nagar-ward-name-badge{
+  background: transparent !important;
+  border: 0 !important;
   color: #0f172a !important;
-  font-size: 14px !important;
+  font-size: 14.5px !important;
   font-weight: 750 !important;
   padding: 0 !important;
   min-height: 0 !important;
   white-space: normal !important;
 }
 html body .nagar-spotlight-header .nagar-seat-badge{
-  background: #0f172a !important;
-  color: #ffffff !important;
-  border: 0 !important;
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+  border: 1px solid #e2e8f0 !important;
   border-radius: 999px !important;
   padding: 4px 11px !important;
   font-size: 11.5px !important;
@@ -28001,12 +28001,75 @@ html body .nagar-spotlight-header .nagar-seat-badge{
 }
 html body .nagar-spotlight-header .nagar-party-badge{
   background: #ffffff !important;
-  border: 1px solid #cbd5e1 !important;
+  border: 1px solid #e2e8f0 !important;
   border-radius: 999px !important;
   padding: 4px 11px !important;
   font-size: 11.5px !important;
   font-weight: 700 !important;
-  color: #1e293b !important;
+  color: #334155 !important;
+}
+
+/* Home Cards Strict Width & Zero-Overflow Parity (Updates / Schemes / Hospitals / Medicals) */
+html body .user-portal .home-health-grid{
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+  margin-top: 12px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+html body .user-portal .home-feed-card,
+html body .user-portal .home-health-grid > .home-feed-card{
+  min-width: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+html body .user-portal .home-feed-card h3,
+html body .user-portal .home-feed-card p{
+  min-width: 0 !important;
+  max-width: 100% !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+}
+html body .user-portal .home-feed-top{
+  min-width: 0 !important;
+  max-width: 100% !important;
+  flex-wrap: wrap !important;
+}
+html body .user-portal .home-feed-card.home-health-card .home-feed-meta{
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+html body .user-portal .home-feed-card.home-health-card .home-feed-meta > span{
+  flex: 1 1 150px !important;
+  min-width: 0 !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  line-height: 1.35 !important;
+}
+html body .user-portal .home-health-inline-actions{
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 6px !important;
+  flex: 0 1 auto !important;
+  max-width: 100% !important;
+}
+@media (max-width: 900px){
+  html body .user-portal .home-health-grid{
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 12px !important;
+  }
 }
 html body .nagar-titles .nagar-name{
   font-size: clamp(20px, 2.3vw, 26px) !important;
@@ -28280,8 +28343,34 @@ html body .user-portal .home-feed-action-pill.is-map{
     white-space: nowrap !important;
   }
   html body .user-portal .home-health-grid{
-    grid-template-columns: 1fr !important;
-    gap: 10px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  html body .user-portal .home-feed-card,
+  html body .user-portal .home-feed-card.home-health-card{
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    padding: 15px 14px 13px !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
+  html body .user-portal .home-feed-card.home-health-card .home-feed-meta{
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 8px !important;
+  }
+  html body .user-portal .home-feed-card.home-health-card .home-feed-meta > span{
+    flex: none !important;
+    width: 100% !important;
+    white-space: normal !important;
+  }
+  html body .user-portal .home-health-inline-actions{
+    width: 100% !important;
+    justify-content: flex-start !important;
   }
   html body .user-portal .nagar-spotlight-header{
     padding: 12px 14px !important;
