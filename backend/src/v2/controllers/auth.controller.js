@@ -11,7 +11,7 @@ const { listRegistrationOptions, resolveSignupWard } = require('../../services/r
 const otpStore = require('../../services/otp.service');
 const outbound = require('../../services/outbound.service');
 const { sanitisePhoto } = require('../../utils/photo');
-const { syncLogin } = require('../../services/accountStore');
+const { syncLogin, ROLE_MODELS } = require('../../services/accountStore');
 
 const COMPANY = 'KairoEdge Technologies PVT LTD';
 const COMPANY_EMAIL = 'chetan.a2zithub@gmail.com';
@@ -65,14 +65,35 @@ function issueToken(user) {
 const login = asyncHandler(async (req, res) => {
   const identifier = String(req.body.identifier ?? req.body.email ?? '').trim().toLowerCase();
   const password = String(req.body.password || '');
-  const { Op } = require('sequelize');
-  const user = await User.findOne({ where: { [Op.or]: [{ email: identifier }, { mobile: identifier.replace(/\D/g, '') }] }, include: [{ model: Role }, { model: Ward, as: 'ward' }, { model: Employee, as: 'employeeProfile', include: [{ model: User, as: 'manager', attributes: ['id','name','email','mobile','wardId'] }] }] });
-  if (!user || !user.passwordHash) throw new ApiError(401, 'Invalid credentials');
-  const passwordMatches = await bcrypt.compare(password, user.passwordHash);
+  if (!identifier || !password) throw new ApiError(400, 'Email/mobile and password are required');
+  const mobileDigits = identifier.replace(/\D/g, '');
+  const where = identifier.includes('@') || !mobileDigits
+    ? { email: identifier }
+    : { [Op.or]: [{ email: identifier }, { mobile: mobileDigits }] };
+  const user = await User.findOne({
+    where,
+    include: [
+      { model: Role },
+      { model: Ward, as: 'ward' },
+      { model: Employee, as: 'employeeProfile', include: [{ model: User, as: 'manager', attributes: ['id', 'name', 'email', 'mobile', 'wardId'] }] },
+    ],
+  });
+  if (!user) throw new ApiError(401, 'Invalid credentials');
+
+  const roleName = user.Role?.name;
+  let storedHash = user.passwordHash;
+  if (!storedHash && roleName && ROLE_MODELS[roleName]) {
+    const roleLogin = await ROLE_MODELS[roleName].findByPk(user.id).catch(() => null);
+    storedHash = roleLogin?.passwordHash || null;
+  }
+  if (!storedHash) throw new ApiError(401, 'Invalid credentials');
+  const passwordMatches = await bcrypt.compare(password, storedHash);
   if (!passwordMatches) throw new ApiError(401, 'Invalid credentials');
 
-  const roleName = user.Role.name;
   const employee = user.employeeProfile;
+  if (roleName === 'EMPLOYEE' && !employee) {
+    throw new ApiError(403, 'Employee profile is missing for this account. Please contact your Nagarsevak or admin.');
+  }
   const { assertNagarsevakLoginAllowed, assertEmployeeLoginAllowed } = require('../../services/wardActivation.service');
   if (roleName === 'NAGARSEVAK') await assertNagarsevakLoginAllowed(user);
   if (roleName === 'EMPLOYEE') await assertEmployeeLoginAllowed(employee);

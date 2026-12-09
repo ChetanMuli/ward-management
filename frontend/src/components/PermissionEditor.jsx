@@ -223,10 +223,14 @@ export default function PermissionEditor({ role = 'EMPLOYEE', values = [], onCha
   const isEmp = role === 'EMPLOYEE';
   const isNagar = role === 'NAGARSEVAK';
   const hideForField = new Set([
-    'VIEW_WARDS', 'CREATE_WARDS', 'EDIT_WARDS', 'DELETE_WARDS',
+    'CREATE_WARDS', 'EDIT_WARDS', 'DELETE_WARDS',
     'VIEW_AUDIT', 'CREATE_STAKEHOLDERS', 'EDIT_STAKEHOLDERS', 'DELETE_STAKEHOLDERS',
   ]);
   const hideForNagar = new Set([...hideForField, 'VIEW_USERS', 'EDIT_USERS', 'DELETE_USERS']);
+  const mandatoryPerms = useMemo(
+    () => ((isEmp || isNagar) ? ['VIEW_DASHBOARD', 'VIEW_WARDS'] : ['VIEW_DASHBOARD']),
+    [isEmp, isNagar]
+  );
 
   // Filter modules and items according to the active role
   const visibleModules = useMemo(() => {
@@ -282,21 +286,21 @@ export default function PermissionEditor({ role = 'EMPLOYEE', values = [], onCha
   }, [visibleModules, safeValues, search, filterMode]);
 
   function togglePermission(id) {
-    if (id === 'VIEW_DASHBOARD') return; // Mandatory default
+    if (mandatoryPerms.includes(id)) return; // Mandatory default
     if (safeValues.includes(id)) {
       onChange(safeValues.filter(p => p !== id));
     } else {
-      onChange([...new Set([...safeValues, id])]);
+      onChange([...new Set([...mandatoryPerms, ...safeValues, id])]);
     }
   }
 
   function toggleModule(mod) {
-    const modItemIds = mod.items.map(i => i.id).filter(id => id !== 'VIEW_DASHBOARD');
+    const modItemIds = mod.items.map(i => i.id).filter(id => !mandatoryPerms.includes(id));
     const allSelected = modItemIds.every(id => safeValues.includes(id));
     if (allSelected) {
-      onChange(safeValues.filter(p => !modItemIds.includes(p)));
+      onChange([...new Set([...mandatoryPerms, ...safeValues.filter(p => !modItemIds.includes(p))])]);
     } else {
-      onChange([...new Set([...safeValues, ...modItemIds, 'VIEW_DASHBOARD'])]);
+      onChange([...new Set([...mandatoryPerms, ...safeValues, ...modItemIds])]);
     }
   }
 
@@ -321,15 +325,15 @@ export default function PermissionEditor({ role = 'EMPLOYEE', values = [], onCha
     const preset = PRESETS[presetKey];
     if (!preset) return;
     const clean = preset.perms.filter(p => allAvailablePermissions.includes(p));
-    onChange([...new Set(['VIEW_DASHBOARD', ...clean])]);
+    onChange([...new Set([...mandatoryPerms, ...clean])]);
   }
 
   function selectAll() {
-    onChange([...new Set(['VIEW_DASHBOARD', ...allAvailablePermissions])]);
+    onChange([...new Set([...mandatoryPerms, ...allAvailablePermissions])]);
   }
 
   function clearAll() {
-    onChange(['VIEW_DASHBOARD']);
+    onChange([...mandatoryPerms]);
   }
 
   // Check if a preset is currently active
@@ -629,13 +633,13 @@ export default function PermissionEditor({ role = 'EMPLOYEE', values = [], onCha
                   <div className="perm-v2-card-body">
                     <div className="perm-v2-items-grid">
                       {mod.items.map(item => {
-                        const isGranted = safeValues.includes(item.id);
-                        const isDashboard = item.id === 'VIEW_DASHBOARD';
+                        const isGranted = safeValues.includes(item.id) || mandatoryPerms.includes(item.id);
+                        const isLocked = mandatoryPerms.includes(item.id);
 
                         return (
                           <div
                             key={item.id}
-                            className={`perm-v2-item-tile ${isGranted ? 'is-granted' : 'is-restricted'} ${isDashboard ? 'is-locked' : ''}`}
+                            className={`perm-v2-item-tile ${isGranted ? 'is-granted' : 'is-restricted'} ${isLocked ? 'is-locked' : ''}`}
                             onClick={() => togglePermission(item.id)}
                             role="button"
                             tabIndex={0}
@@ -651,7 +655,7 @@ export default function PermissionEditor({ role = 'EMPLOYEE', values = [], onCha
                                 )}
                               </div>
                               <p className="perm-v2-item-desc">{item.desc}</p>
-                              {isDashboard && (
+                              {isLocked && (
                                 <div className="perm-v2-locked-note">
                                   <span>Always on — needed to open WardDesk</span>
                                 </div>
@@ -660,11 +664,11 @@ export default function PermissionEditor({ role = 'EMPLOYEE', values = [], onCha
 
                             <div className="perm-v2-item-action" onClick={e => e.stopPropagation()}>
                               {/* Large Interactive Switch */}
-                              <label className={`perm-v2-switch ${isDashboard ? 'is-disabled' : ''}`}>
+                              <label className={`perm-v2-switch ${isLocked ? 'is-disabled' : ''}`}>
                                 <input
                                   type="checkbox"
                                   checked={isGranted}
-                                  disabled={isDashboard}
+                                  disabled={isLocked}
                                   onChange={() => togglePermission(item.id)}
                                 />
                                 <span className="perm-v2-slider" />

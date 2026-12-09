@@ -68,26 +68,35 @@ function resolveFieldPermissions(roleName, stored) {
   if (roleName === 'EMPLOYEE') {
     permissions = permissions.filter((p) => !['VIEW_USERS','EDIT_USERS','DELETE_USERS','VIEW_STAFF','CREATE_STAFF','EDIT_STAFF','DELETE_STAFF'].includes(p));
   }
-  if (['NAGARSEVAK','EMPLOYEE'].includes(roleName) && !permissions.includes('VIEW_DASHBOARD')) {
-    permissions.push('VIEW_DASHBOARD');
+  if (['NAGARSEVAK', 'EMPLOYEE'].includes(roleName)) {
+    for (const p of ['VIEW_DASHBOARD', 'VIEW_WARDS']) {
+      if (!permissions.includes(p)) permissions.push(p);
+    }
   }
   if (roleName === 'NAGARSEVAK' && !permissions.includes('DELETE_COMPLAINTS')) {
     permissions.push('DELETE_COMPLAINTS');
   }
+  const grantMedicalBundle = (allowDelete) => {
+    for (const p of ['VIEW_HOSPITALS', 'CREATE_HOSPITALS', 'EDIT_HOSPITALS', 'VIEW_MEDICALS', 'CREATE_MEDICALS', 'EDIT_MEDICALS']) {
+      if (!permissions.includes(p)) permissions.push(p);
+    }
+    if (allowDelete) {
+      for (const p of ['DELETE_HOSPITALS', 'DELETE_MEDICALS']) {
+        if (!permissions.includes(p)) permissions.push(p);
+      }
+    }
+  };
   if (['NAGARSEVAK', 'EMPLOYEE'].includes(roleName) && (permissions.includes('VIEW_HOUSES') || permissions.includes('CREATE_HOUSES'))) {
-    for (const p of ['VIEW_HOSPITALS', 'CREATE_HOSPITALS', 'EDIT_HOSPITALS']) {
-      if (!permissions.includes(p)) permissions.push(p);
+    grantMedicalBundle(roleName === 'NAGARSEVAK');
+  }
+  // Keep hospital and medical permissions aligned so Hospitals page queries work smoothly for employees too.
+  for (const action of ['VIEW', 'CREATE', 'EDIT', 'DELETE']) {
+    if (permissions.includes(`${action}_HOSPITALS`) && !permissions.includes(`${action}_MEDICALS`)) {
+      permissions.push(`${action}_MEDICALS`);
     }
-    if (roleName === 'NAGARSEVAK' && !permissions.includes('DELETE_HOSPITALS')) permissions.push('DELETE_HOSPITALS');
-    for (const p of ['VIEW_MEDICALS', 'CREATE_MEDICALS', 'EDIT_MEDICALS']) {
-      if (!permissions.includes(p)) permissions.push(p);
-    }
-    if (roleName === 'NAGARSEVAK' && !permissions.includes('DELETE_MEDICALS')) permissions.push('DELETE_MEDICALS');
   }
   if (roleName === 'NAGARSEVAK') {
-    for (const p of ['VIEW_MEDICALS', 'CREATE_MEDICALS', 'EDIT_MEDICALS', 'DELETE_MEDICALS', 'VIEW_HOSPITALS', 'CREATE_HOSPITALS', 'EDIT_HOSPITALS', 'DELETE_HOSPITALS']) {
-      if (!permissions.includes(p)) permissions.push(p);
-    }
+    grantMedicalBundle(true);
   }
   return [...new Set(permissions)];
 }

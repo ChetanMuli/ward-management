@@ -11,7 +11,7 @@ export const COMPANY_EMAIL='chetan.a2zithub@gmail.com';
 export const COMPANY_MOBILE='8523697410';
 export const copyrightLine=`© ${new Date().getFullYear()} ${COMPANY_NAME}`;
 
-function AuthError({error}){
+function AuthError({error,onSwitchPortal,switchLabel}){
  if(!error) return null;
  const isMr=getLanguage()==='mr';
  const lines=String(error).split('\n').map(v=>v.trim()).filter(Boolean);
@@ -19,6 +19,11 @@ function AuthError({error}){
  return (
   <div className={`error-box ${panelOff?'login-panel-off':''}`}>
    {lines.map((line,i)=><p key={i}>{line}</p>)}
+   {onSwitchPortal&&switchLabel&&(
+    <div style={{marginTop:'10px'}}>
+     <button type="button" className="secondary-btn" onClick={onSwitchPortal}>{switchLabel}</button>
+    </div>
+   )}
    {panelOff&&<CompanyContact isMr={isMr}/>}
   </div>
  );
@@ -435,7 +440,23 @@ export default function Login({mode='user'}){
  return <AuthShell admin={admin} title={isMr?'साइन इन':'Sign in'} lead={admin?'':(isMr?'तुमच्या नोंदणीकृत वॉर्ड खात्यात प्रवेश करा':'Access your registered ward account')}>
   <form onSubmit={submit} className="login-v2-card auth-simple-card">
    {notice&&<div className="info-note login-session-notice">{notice}</div>}
-   {error&&<AuthError error={error}/>}
+   {error&&<AuthError
+    error={error}
+    onSwitchPortal={
+      (!admin && /administration account|\/admin/i.test(error))
+        ? ()=>navigate('/admin')
+        : (admin && /resident account|\/login/i.test(error))
+          ? ()=>navigate('/login')
+          : null
+    }
+    switchLabel={
+      (!admin && /administration account|\/admin/i.test(error))
+        ? (isMr?'कर्मचारी / प्रशासन लॉगिन उघडा →':'Open Staff / Admin Login →')
+        : (admin && /resident account|\/login/i.test(error))
+          ? (isMr?'नागरिक लॉगिन उघडा →':'Open Resident Login →')
+          : ''
+    }
+   />}
    <label>{isMr?'तुमचा ईमेल किंवा मोबाईल':'Your email or mobile'}
     <span className="auth-input">
      <span className="auth-ico"><IconMail/></span>
@@ -455,6 +476,8 @@ export default function Login({mode='user'}){
     <button type="button" className="link-btn" onClick={()=>{setError('');setNotice('');setView('support');}}>{isMr?'मदत व सहाय्य':'Support'}</button>
     <span className="auth-link-sep" aria-hidden="true">|</span>
     <button type="button" className="link-btn" onClick={openForgot}>{isMr?'पासवर्ड विसरलात?':'Forgot password?'}</button>
+    <span className="auth-link-sep" aria-hidden="true">|</span>
+    <button type="button" className="link-btn" onClick={()=>navigate(admin?'/login':'/admin')}>{admin?(isMr?'नागरिक लॉगिन':'Resident login'):(isMr?'कर्मचारी / प्रशासन लॉगिन':'Staff / Admin login')}</button>
    </div>
   </form>
  </AuthShell>;

@@ -1696,7 +1696,7 @@ export default function Staff() {
                     Edit {detail.kind === 'NAGARSEVAK' ? 'Nagarsevak' : 'Employee'}
                   </button>
                 )}
-                {canStaff && (
+                {master && (
                   <button
                     type="button"
                     className="small-btn"

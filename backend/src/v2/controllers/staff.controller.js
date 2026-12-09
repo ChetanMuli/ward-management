@@ -1,15 +1,15 @@
 const { ensureNagarsevakGroup, archiveNagarsevakGroup, reconcileWardGroupMembers } = require('./chat.controller');
 const bcrypt = require('bcryptjs');
 const { Op } = require('sequelize');
-const { User, Role, Employee, Ward, Area, Person, Family, House, WardNagarsevakSubscription } = require('../../models');
+const { User, Role, Employee, Ward, Area, Person, Family, House, WardNagarsevakSubscription, sequelize } = require('../../models');
 const ApiError = require('../../utils/ApiError');
 const { success } = require('../../utils/apiResponse');
 const asyncHandler = require('../../utils/asyncHandler');
 const { logAudit } = require('../../services/audit.service');
-const { normalisePermissions, ALL_PERMISSIONS, EMPLOYEE_CORE } = require('../utils/permissions');
+const { normalisePermissions, ALL_PERMISSIONS, EMPLOYEE_CORE, resolveFieldPermissions } = require('../utils/permissions');
 const { allowedWardIds, isWardAllowed } = require('../services/wardScope');
 const { getVisibleNagarsevaks, isWardActive, syncWardCommunityMembership, ensureNagarsevakSubscription, publicNagarsevak } = require('../../services/wardActivation.service');
-const { syncLogin } = require('../../services/accountStore');
+const { syncLogin, ROLE_MODELS } = require('../../services/accountStore');
 const { sanitisePhoto, decorateNagarsevakPhotos, nagarsevakPublicByIds } = require('../../utils/photo');
 
 async function role(name) {
@@ -323,49 +323,119 @@ const listEmployees = asyncHandler(async(req,res)=>{
   return success(res,{data:result.rows,meta:{total:result.count,page,limit,pages:Math.max(1,Math.ceil(result.count/limit))}});
 });
 
+async function assertUniqueIdentity({ email, mobile, excludeUserId = null }) {
+  const exclude = excludeUserId ? { id: { [Op.ne]: excludeUserId } } : {};
+  const checkModels = [User, ...Object.values(ROLE_MODELS)];
+  if (email) {
+    for (const Model of checkModels) {
+      const hit = await Model.findOne({ where: { email, ...exclude }, paranoid: false });
+      if (hit) {
+        throw new ApiError(409, hit.deletedAt
+          ? 'This email / login ID belongs to an archived account. Use a different email or restore that account.'
+          : 'This email / login ID is already in use');
+      }
+    }
+  }
+  if (mobile) {
+    for (const Model of checkModels) {
+      const hit = await Model.findOne({ where: { mobile, ...exclude }, paranoid: false });
+      if (hit) {
+        throw new ApiError(409, hit.deletedAt
+          ? 'This mobile number belongs to an archived account. Use a different mobile number or restore that account.'
+          : 'This mobile number is already in use');
+      }
+    }
+  }
+}
+
 const createEmployee = asyncHandler(async(req,res)=>{
-  const {name,email,mobile,password,wardId,designation,assignedAreaIds=[],permissions=[],managerUserId}=req.body;
-  await checkWard(wardId,req);
-  let manager=null;
+  const { name, email, mobile, password, wardId, designation, assignedAreaIds = [], permissions = [], managerUserId } = req.body;
+  const cleanName = String(name || '').trim();
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanMobile = String(mobile || '').replace(/\D/g, '');
+  if (!cleanName || !cleanEmail || !cleanMobile || !password) {
+    throw new ApiError(400, 'Name, email, mobile, and password are required');
+  }
+  await checkWard(wardId, req);
   const effectiveManagerUserId = String(managerUserId || (req.user.roleName === 'NAGARSEVAK' ? req.user.id : '') || '');
   if (!effectiveManagerUserId) throw new ApiError(400, 'Managing Nagarsevak is required');
-  manager=await User.findByPk(effectiveManagerUserId,{include:[{model:Role},{model:Ward,as:'ward'}]}); if(!manager || manager.Role.name!=='NAGARSEVAK') throw new ApiError(400,'Managing user must be a Nagarsevak'); if(manager.wardId!==wardId) throw new ApiError(400,'Nagarsevak and employee must belong to the same ward'); if(req.user.roleName==='NAGARSEVAK'&&manager.id!==req.user.id) throw new ApiError(403,'You can create employees only under your account');
-  const [r,existingEmail,existingMobile]=await Promise.all([
+  const manager = await User.findByPk(effectiveManagerUserId, { include: [{ model: Role }, { model: Ward, as: 'ward' }] });
+  if (!manager || manager.Role.name !== 'NAGARSEVAK') throw new ApiError(400, 'Managing user must be a Nagarsevak');
+  if (manager.wardId !== wardId) throw new ApiError(400, 'Nagarsevak and employee must belong to the same ward');
+  if (req.user.roleName === 'NAGARSEVAK' && manager.id !== req.user.id) throw new ApiError(403, 'You can create employees only under your account');
+
+  const [r, areas] = await Promise.all([
     role('EMPLOYEE'),
-    User.findOne({where:{email}}),
-    User.findOne({where:{mobile}})
+    Area.findAll({ where: { id: assignedAreaIds } }),
   ]);
-  if(existingEmail) throw new ApiError(409,'This email / login ID is already in use');
-  if(existingMobile) throw new ApiError(409,'This mobile number is already in use');
-  const areas=await Area.findAll({where:{id:assignedAreaIds}});
-  if(areas.some(a=>a.wardId!==wardId)) throw new ApiError(400,'Every assigned area must belong to the employee ward');
-  const user=await User.create({name,email,mobile,passwordHash:await bcrypt.hash(password,12),roleId:r.id,wardId,status:'ACTIVE'});
-  const granted=normalisePermissions(permissions);
-  const employeePerms=granted.length?[...new Set(['VIEW_DASHBOARD',...granted])]:[...EMPLOYEE_CORE];
-  const employee=await Employee.create({userId:user.id,wardId,managerUserId:effectiveManagerUserId,designation:designation||'Ward Employee',assignedAreaIds,permissions:employeePerms,status:'ACTIVE'});
-  await syncLogin(user, Role, { isCreate: true }).catch(() => {});
-  await logAudit({user:req.user,action:'CREATE_EMPLOYEE',entity:'Employee',recordId:employee.id,newValue:{name,email,mobile,wardId,designation,assignedAreaIds,permissions,managerUserId:effectiveManagerUserId},ipAddress:req.ip});
+  await assertUniqueIdentity({ email: cleanEmail, mobile: cleanMobile });
+  if (areas.some(a => a.wardId !== wardId)) throw new ApiError(400, 'Every assigned area must belong to the employee ward');
+
+  const passwordHash = await bcrypt.hash(String(password), 12);
+  const granted = normalisePermissions(permissions);
+  const employeePerms = resolveFieldPermissions('EMPLOYEE', granted.length ? granted : [...EMPLOYEE_CORE]);
+
+  const { user, employee } = await sequelize.transaction(async (transaction) => {
+    const createdUser = await User.create(
+      { name: cleanName, email: cleanEmail, mobile: cleanMobile, passwordHash, roleId: r.id, wardId, status: 'ACTIVE' },
+      { transaction }
+    );
+    const createdEmployee = await Employee.create(
+      { userId: createdUser.id, wardId, managerUserId: effectiveManagerUserId, designation: designation || 'Ward Employee', assignedAreaIds, permissions: employeePerms, status: 'ACTIVE' },
+      { transaction }
+    );
+    return { user: createdUser, employee: createdEmployee };
+  });
+
+  await logAudit({ user: req.user, action: 'CREATE_EMPLOYEE', entity: 'Employee', recordId: employee.id, newValue: { name: cleanName, email: cleanEmail, mobile: cleanMobile, wardId, designation, assignedAreaIds, permissions: employeePerms, managerUserId: effectiveManagerUserId }, ipAddress: req.ip });
   await syncWardCommunityMembership(wardId).catch(() => {});
-  return success(res,{statusCode:201,message:'Employee created',data:{id:employee.id,userId:user.id,name,email,mobile,wardId,managerUserId:employee.managerUserId,permissions:employee.permissions,assignedAreaIds}});
+  return success(res, { statusCode: 201, message: 'Employee created', data: { id: employee.id, userId: user.id, name: cleanName, email: cleanEmail, mobile: cleanMobile, wardId, managerUserId: employee.managerUserId, permissions: employee.permissions, assignedAreaIds } });
 });
 
 const updateEmployee = asyncHandler(async(req,res)=>{
-  const employee=await Employee.findByPk(req.params.id,{include:[{model:User,as:'User'}]});
-  if(!employee) throw new ApiError(404,'Employee not found');
-  await checkWard(req.body.wardId || employee.wardId,req);
-  const wardId=req.body.wardId||employee.wardId;
+  const employee = await Employee.findByPk(req.params.id, { include: [{ model: User, as: 'User' }] });
+  if (!employee) throw new ApiError(404, 'Employee not found');
+  await checkWard(req.body.wardId || employee.wardId, req);
+  const wardId = req.body.wardId || employee.wardId;
   const targetManagerId = ('managerUserId' in req.body) ? req.body.managerUserId : employee.managerUserId;
-  if(!targetManagerId) throw new ApiError(400,'Managing Nagarsevak is required');
-  if (targetManagerId) { const manager=await User.findByPk(targetManagerId,{include:[{model:Role}]}); if(!manager || manager.Role.name!=='NAGARSEVAK') throw new ApiError(400,'Managing user must be a Nagarsevak'); if(manager.wardId!==wardId) throw new ApiError(400,'Nagarsevak and employee must belong to the same ward'); if(req.user.roleName==='NAGARSEVAK'&&manager.id!==req.user.id) throw new ApiError(403,'You can manage only employees under your account'); }
-  if(req.body.assignedAreaIds){const areas=await Area.findAll({where:{id:req.body.assignedAreaIds}});if(areas.some(a=>a.wardId!==wardId))throw new ApiError(400,'Assigned area belongs to another ward');}
-  const old={employee:employee.toJSON(),user:employee.User?.toJSON()};
-  const ep={}; const up={};
-  for(const k of ['designation','assignedAreaIds','permissions','wardId','managerUserId']) if(k in req.body) ep[k]=k==='permissions'?[...new Set(['VIEW_DASHBOARD',...normalisePermissions(req.body[k])])]:req.body[k];
-  for(const k of ['name','email','mobile','status','wardId']) if(k in req.body) up[k]=req.body[k];
-  if(req.body.password) up.passwordHash=await bcrypt.hash(req.body.password,12);
-  await employee.update(ep); if(employee.User) await employee.User.update(up);
-  await logAudit({user:req.user,action:'UPDATE_EMPLOYEE',entity:'Employee',recordId:employee.id,oldValue:old,newValue:req.body,ipAddress:req.ip});
-  return success(res,{data:employee,message:'Employee updated'});
+  if (!targetManagerId) throw new ApiError(400, 'Managing Nagarsevak is required');
+  const manager = await User.findByPk(targetManagerId, { include: [{ model: Role }] });
+  if (!manager || manager.Role.name !== 'NAGARSEVAK') throw new ApiError(400, 'Managing user must be a Nagarsevak');
+  if (manager.wardId !== wardId) throw new ApiError(400, 'Nagarsevak and employee must belong to the same ward');
+  if (req.user.roleName === 'NAGARSEVAK' && manager.id !== req.user.id) throw new ApiError(403, 'You can manage only employees under your account');
+  if (req.body.assignedAreaIds) {
+    const areas = await Area.findAll({ where: { id: req.body.assignedAreaIds } });
+    if (areas.some(a => a.wardId !== wardId)) throw new ApiError(400, 'Assigned area belongs to another ward');
+  }
+
+  const old = { employee: employee.toJSON(), user: employee.User?.toJSON() };
+  const ep = {};
+  const up = {};
+  for (const k of ['designation', 'assignedAreaIds', 'permissions', 'wardId', 'managerUserId']) {
+    if (k in req.body) {
+      ep[k] = k === 'permissions'
+        ? resolveFieldPermissions('EMPLOYEE', normalisePermissions(req.body[k]))
+        : req.body[k];
+    }
+  }
+  if ('name' in req.body) up.name = String(req.body.name || '').trim();
+  if ('email' in req.body) up.email = String(req.body.email || '').trim().toLowerCase();
+  if ('mobile' in req.body) up.mobile = String(req.body.mobile || '').replace(/\D/g, '');
+  if ('status' in req.body) up.status = req.body.status;
+  if ('wardId' in req.body) up.wardId = req.body.wardId;
+  if (req.body.password) up.passwordHash = await bcrypt.hash(String(req.body.password), 12);
+
+  if (up.email || up.mobile) {
+    await assertUniqueIdentity({ email: up.email, mobile: up.mobile, excludeUserId: employee.userId });
+  }
+
+  await sequelize.transaction(async (transaction) => {
+    if (Object.keys(ep).length) await employee.update(ep, { transaction });
+    if (employee.User && Object.keys(up).length) await employee.User.update(up, { transaction });
+  });
+
+  await logAudit({ user: req.user, action: 'UPDATE_EMPLOYEE', entity: 'Employee', recordId: employee.id, oldValue: old, newValue: req.body, ipAddress: req.ip });
+  return success(res, { data: employee, message: 'Employee updated' });
 });
 
 
