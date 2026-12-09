@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import { api, getUser } from '../services/api';
 import { PageHeader, ErrorBox, Loading, Modal, SearchableSelect, PaginationBar, RowMenu } from '../components/Ui';
 import WardFilter from '../components/WardFilter';

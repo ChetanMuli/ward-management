@@ -28654,7 +28654,54 @@ html body .team-kpi-grid.team-kpi-3{
   }
 }
 
+/* Wrap Resident/Admin login footer links cleanly across BOTH Desktop cards and Mobile */
+html body .login-page-v2.auth-simple .auth-login-actions,
+html body .login-page-v2.auth-simple.admin-login .auth-login-actions,
+html body .login-page-v2.auth-simple.citizen-login .auth-login-actions{
+  flex-wrap: wrap !important;
+  gap: 8px 10px !important;
+  justify-content: center !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+html body .login-page-v2.auth-simple .auth-link-sep{
+  margin: 0 2px !important;
+}
+
+/* Ensure single crisp vertically centered dropdown chevron on all selects */
+html body .user-portal .civic-dir-shell select.civic-dir-select,
+html body select:is(.exec-filter-select, .prof-filter-select, .civic-dir-select, .admin-form select, .form-grid select),
+html body .complaint-quick-status select,
+html body .complaint-quick-priority select{
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 10px center !important;
+  background-size: 13px !important;
+  padding: 0 34px 0 12px !important;
+  line-height: normal !important;
+}
+html body .user-portal .civic-dir-shell select.civic-dir-select{
+  height: 44px !important;
+  min-height: 44px !important;
+}
+html body select::-ms-expand{
+  display: none !important;
+}
+
 @media (max-width: 640px){
+  /* Hide raw scrollbar inside swipeable subnav pill strips */
+  html body .subnav-tabs,
+  html body .portal-tabs-nav{
+    scrollbar-width: none !important;
+  }
+  html body .subnav-tabs::-webkit-scrollbar,
+  html body .portal-tabs-nav::-webkit-scrollbar{
+    display: none !important;
+  }
+
   /* Profile Modal as a clean full-width bottom sheet on mobile */
   html body .modal.profile-modal,
   html body .profile-modal{
@@ -28715,8 +28762,30 @@ html body .team-kpi-grid.team-kpi-3{
   }
   html body .emergency-bar-actions{
     display: grid !important;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)) !important;
     gap: 8px !important;
+  }
+  html body .emergency-hotline-btn{
+    min-width: 0 !important;
+    padding: 8px 10px !important;
+  }
+  html body .emergency-hotline-btn .hotline-details{
+    min-width: 0 !important;
+  }
+  html body .emergency-hotline-btn small{
+    font-size: 10px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    display: block !important;
+  }
+  html body .civic-health-tabs{
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+  html body .health-tab-btn{
+    flex: 1 1 100% !important;
+    min-width: 0 !important;
   }
 }
 

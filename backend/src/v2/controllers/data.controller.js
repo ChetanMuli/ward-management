@@ -211,7 +211,7 @@ const families = asyncHandler(async (req, res) => {
     { nativeVillage: { [Op.like]: `%${req.query.search}%` } },
     { nativeTaluka: { [Op.like]: `%${req.query.search}%` } },
     { nativeDistrict: { [Op.like]: `%${req.query.search}%` } },
-    { '$house.houseNumber$': { [Op.like]: `%${req.query.search}%` } },
+    { '$house.house_number$': { [Op.like]: `%${req.query.search}%` } },
     { '$house.address$': { [Op.like]: `%${req.query.search}%` } },
   ];
   const include = [...familyInclude];
@@ -491,13 +491,13 @@ const voters = asyncHandler(async (req, res) => {
     {votingWard:{[Op.like]:`%${search}%`}},
     {officialVoterIdRef:{[Op.like]:`%${search}%`}},
     {notes:{[Op.like]:`%${search}%`}},
-    {'$Person.fullName$':{[Op.like]:`%${search}%`}},
+    {'$Person.full_name$':{[Op.like]:`%${search}%`}},
     {'$Person.mobile$':{[Op.like]:`%${search}%`}},
-    {'$Person.alternateMobile$':{[Op.like]:`%${search}%`}},
+    {'$Person.alternate_mobile$':{[Op.like]:`%${search}%`}},
     {'$Person.occupation$':{[Op.like]:`%${search}%`}},
-    {'$Person.occupationType$':{[Op.like]:`%${search}%`}},
-    {'$Person.businessName$':{[Op.like]:`%${search}%`}},
-    {'$Person.companyName$':{[Op.like]:`%${search}%`}},
+    {'$Person.occupation_type$':{[Op.like]:`%${search}%`}},
+    {'$Person.business_name$':{[Op.like]:`%${search}%`}},
+    {'$Person.company_name$':{[Op.like]:`%${search}%`}},
   ];
   const include = [{ model: Person, as: 'Person', where:{status:'ACTIVE'}, required:true, include: [{ model: Family, as: 'family', include: [{ model: House, as: 'house', include: [{ model: Area, as: 'area', include: [{ model: Ward, as: 'ward' }] }] }] }] }];
   if (req.query.presenceStatus) {
@@ -561,7 +561,7 @@ const complaints = asyncHandler(async (req, res) => {
     where[Op.or]=[
       { complaintNumber:{[Op.like]:`%${search}%`} },
       { description:{[Op.like]:`%${search}%`} },
-      { '$citizen.fullName$':{[Op.like]:`%${search}%`} },
+      { '$citizen.full_name$':{[Op.like]:`%${search}%`} },
       { '$citizen.mobile$':{[Op.like]:`%${search}%`} },
     ];
   }

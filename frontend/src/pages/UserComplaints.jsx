@@ -167,6 +167,23 @@ export default function UserComplaints({language='en'}){
     </div>
     <button className="primary-btn" onClick={openNew}>+ {labels.new}</button>
   </div>
+  <div className="health-quick-filters" style={{ marginBottom: '12px' }}>
+    {[
+      { id: '', label: mr ? 'सर्व तक्रारी' : 'All Complaints' },
+      { id: 'SUBMITTED', label: mr ? '🆕 नवीन / खुली' : '🆕 Open / New' },
+      { id: 'IN_PROGRESS', label: mr ? '🔧 काम सुरू' : '🔧 In Progress' },
+      { id: 'RESOLVED', label: mr ? '✅ पूर्ण / बंद' : '✅ Resolved / Closed' }
+    ].map(tab => (
+      <button
+        key={tab.id || 'all'}
+        type="button"
+        className={`health-filter-chip ${statusFilter === tab.id ? 'active' : ''}`}
+        onClick={() => setStatusFilter(tab.id)}
+      >
+        {tab.label}
+      </button>
+    ))}
+  </div>
   <div className="user-complaint-filterbar">
    <label><span>{mr?'शोध':'Search'}</span><input value={search} onChange={e=>setSearch(e.target.value)} placeholder={mr?'क्रमांक, समस्या, ठिकाण…':'Complaint no., problem, location…'}/></label>
    <label><span>{mr?'स्थिती':'Status'}</span>
@@ -193,12 +210,26 @@ export default function UserComplaints({language='en'}){
        {PRIORITIES.map(([v,l])=><option key={v} value={v}>{mr?({LOW:'कमी',MEDIUM:'मध्यम',HIGH:'जास्त',CRITICAL:'तातडीचे'}[v]||l):l}</option>)}
      </select>
    </label>
-   <button type="button" className="small-btn" onClick={()=>{setSearch('');setStatusFilter('');setCategoryFilter('');setPriorityFilter('')}}>{mr?'फिल्टर साफ करा':'Clear filters'}</button>
+   <label><span>{mr?'क्रमवारी':'Sort by'}</span>
+     <select value={sortBy} onChange={e=>setSortBy(e.target.value)}>
+       <option value="NEWEST">{mr?'नवीन प्रथम':'Newest first'}</option>
+       <option value="OLDEST">{mr?'जुने प्रथम':'Oldest first'}</option>
+       <option value="PRIORITY">{mr?'प्राधान्यनुसार':'By priority'}</option>
+     </select>
+   </label>
+   <button
+     type="button"
+     className="small-btn"
+     disabled={!search && !statusFilter && !categoryFilter && !priorityFilter && sortBy === 'NEWEST'}
+     onClick={()=>{setSearch('');setStatusFilter('');setCategoryFilter('');setPriorityFilter('');setSortBy('NEWEST')}}
+   >
+     {mr?'फिल्टर साफ करा':'Clear filters'}
+   </button>
  </div>
   {error&&<div className="user-error"><span>{error}</span><button onClick={load}>Retry</button></div>}
   {heroBanner?(
   <section className="ward-info-card has-portal-banner banner-only">
-   <img className="ward-info-banner-photo" src={heroBanner} alt="" decoding="async" onError={(e)=>{e.currentTarget.style.display='none'}}/>
+   <img className="ward-info-banner-photo" src={heroBanner} alt="" decoding="async" onError={(e)=>{const card=e.currentTarget.closest('.banner-only');if(card)card.style.display='none';else e.currentTarget.style.display='none'}}/>
    <div className="user-hero-shade ward-info-shade" aria-hidden="true"/>
   </section>
   ):null}

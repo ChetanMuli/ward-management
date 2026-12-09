@@ -989,7 +989,7 @@ export default function PortalManagement() {
         action={
           <div className="portal-header-actions">
             <a
-              href={`/citizen-portal${effectiveWardId ? `?wardId=${effectiveWardId}` : ''}${editorPanelId ? `&nagarsevakId=${editorPanelId}` : ''}&preview=citizen`}
+              href={`/citizen-portal?${new URLSearchParams({ ...(effectiveWardId ? { wardId: effectiveWardId } : {}), ...(editorPanelId ? { nagarsevakId: editorPanelId } : {}), preview: 'citizen' }).toString()}`}
               target="_blank"
               rel="noreferrer"
               className="primary-btn portal-preview-btn"

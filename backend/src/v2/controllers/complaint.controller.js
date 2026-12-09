@@ -169,8 +169,8 @@ const list = asyncHandler(async(req,res)=>{
     ];
     if (req.user.roleName !== 'CITIZEN') {
       searchOr.push(
-        {'$citizen.fullName$':{[Op.like]:`%${search}%`}},{'$citizen.mobile$':{[Op.like]:`%${search}%`}},
-        {'$assignedEmployee.User.name$':{[Op.like]:`%${search}%`}}
+        {'$citizen.full_name$':{[Op.like]:`%${search}%`}},{'$citizen.mobile$':{[Op.like]:`%${search}%`}},
+        {'$assignedEmployee->User.name$':{[Op.like]:`%${search}%`}}
       );
     }
     where[Op.and]=[...(where[Op.and]||[]),{[Op.or]:searchOr}];

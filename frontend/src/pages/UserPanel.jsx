@@ -586,7 +586,7 @@ export default function UserPanel({ plainMode = false } = {}) {
                   src={withHeroCacheBust(heroSrc, portalConfig?.updatedAt)}
                   alt=""
                   decoding="async"
-                  fetchPriority="high"
+                  fetchpriority="high"
                   draggable="false"
                   onError={() => {
                     setHeroLoadFailed(true);
@@ -598,7 +598,7 @@ export default function UserPanel({ plainMode = false } = {}) {
                   src="/hero-ward-default.jpg"
                   alt=""
                   decoding="async"
-                  fetchPriority="high"
+                  fetchpriority="high"
                   draggable="false"
                 />
               )}

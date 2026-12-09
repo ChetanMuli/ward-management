@@ -193,7 +193,10 @@ export default function Gallery() {
             className="gallery-banner-photo"
             src={galleryBanner}
             alt=""
-            onError={(e) => { e.currentTarget.style.display = 'none'; }}
+            onError={(e) => {
+              e.currentTarget.style.display = 'none';
+              e.currentTarget.closest('.gallery-banner-hero')?.classList.remove('has-banner');
+            }}
           />
         ) : null}
         <div className="user-hero-shade gallery-hero-shade" aria-hidden="true" />
