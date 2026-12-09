@@ -288,18 +288,50 @@ function GroupPage() {
   const [replyCitizen, setReplyCitizen] = useState(null);
   const [isMobile, setIsMobile] = useState(() => (typeof window !== 'undefined' ? window.innerWidth <= 800 : false));
   const [attachMenuOpen, setAttachMenuOpen] = useState(false);
-  const attachMenuRef = useRef(null);
+  const [attachStyle, setAttachStyle] = useState(null);
+  const attachBtnRef = useRef(null);
+  const attachSheetRef = useRef(null);
   const photoInputRef = useRef(null);
   const videoInputRef = useRef(null);
   const docInputRef = useRef(null);
   const handledQueryGroupRef = useRef('');
 
+  useLayoutEffect(() => {
+    if (!attachMenuOpen) {
+      setAttachStyle(null);
+      return undefined;
+    }
+    const placeSheet = () => {
+      const btn = attachBtnRef.current;
+      if (!btn) return;
+      const r = btn.getBoundingClientRect();
+      const pad = 12;
+      const width = Math.min(312, Math.max(248, window.innerWidth - pad * 2));
+      const left = Math.max(pad, Math.min(r.left, window.innerWidth - width - pad));
+      const bottom = Math.max(pad, window.innerHeight - r.top + 10);
+      setAttachStyle({
+        position: 'fixed',
+        left: `${Math.round(left)}px`,
+        bottom: `${Math.round(bottom)}px`,
+        width: `${Math.round(width)}px`,
+        zIndex: 200080,
+      });
+    };
+    placeSheet();
+    window.addEventListener('resize', placeSheet);
+    window.addEventListener('scroll', placeSheet, true);
+    return () => {
+      window.removeEventListener('resize', placeSheet);
+      window.removeEventListener('scroll', placeSheet, true);
+    };
+  }, [attachMenuOpen]);
+
   useEffect(() => {
-    if (!attachMenuOpen) return;
+    if (!attachMenuOpen) return undefined;
     const closeAttach = (e) => {
-      if (attachMenuRef.current && !attachMenuRef.current.contains(e.target)) {
-        setAttachMenuOpen(false);
-      }
+      if (attachBtnRef.current?.contains(e.target)) return;
+      if (attachSheetRef.current?.contains(e.target)) return;
+      setAttachMenuOpen(false);
     };
     document.addEventListener('pointerdown', closeAttach, true);
     return () => document.removeEventListener('pointerdown', closeAttach, true);
@@ -1283,10 +1315,44 @@ function GroupPage() {
 
                   {/* Main Composition Row */}
                   <div className="wa-compose-row">
-                    {/* WhatsApp-style Pin Menu (Camera, Photos, Video, Document) */}
-                    <div className="wa-attach-wrap" ref={attachMenuRef}>
-                      {attachMenuOpen && (
-                        <div className="wa-attach-sheet" role="menu" aria-label={isMr ? 'फाइल जोडा' : 'Attach media or document'}>
+                    {/* Direct Camera Button */}
+                    <button
+                      type="button"
+                      className="wa-camera-btn"
+                      onClick={() => { setAttachMenuOpen(false); setCameraModalOpen(true); }}
+                      title={isMr ? 'कॅमेऱ्याने फोटो काढा' : 'Take photo with camera'}
+                      aria-label={isMr ? 'कॅमेरा उघडा' : 'Open camera'}
+                    >
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                        <circle cx="12" cy="13" r="4"></circle>
+                      </svg>
+                    </button>
+
+                    {/* WhatsApp-style Pin Button + Portal Sheet (Document, Camera, Photos, Video) */}
+                    <div className="wa-attach-wrap">
+                      <button
+                        ref={attachBtnRef}
+                        type="button"
+                        className={`wa-pin-btn ${attachMenuOpen ? 'is-open' : ''}`}
+                        onClick={(e) => { e.preventDefault(); e.stopPropagation(); setAttachMenuOpen(v => !v); }}
+                        title={isMr ? 'फोटो, व्हिडिओ, कॅमेरा किंवा दस्तऐवज जोडा' : 'Attach photo, video, camera or document'}
+                        aria-label={isMr ? 'फाइल जोडा' : 'Attach file'}
+                        aria-expanded={attachMenuOpen}
+                      >
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
+                        </svg>
+                      </button>
+
+                      {attachMenuOpen && attachStyle && typeof document !== 'undefined' && createPortal(
+                        <div
+                          ref={attachSheetRef}
+                          className="wa-attach-sheet wa-attach-sheet-portal"
+                          style={attachStyle}
+                          role="menu"
+                          aria-label={isMr ? 'फाइल जोडा' : 'Attach media or document'}
+                        >
                           <button
                             type="button"
                             className="wa-attach-option"
@@ -1319,21 +1385,9 @@ function GroupPage() {
                             <span className="wa-attach-option-ico is-vid">🎬</span>
                             <span>{isMr ? 'व्हिडिओ' : 'Video'}</span>
                           </button>
-                        </div>
+                        </div>,
+                        document.body
                       )}
-
-                      <button
-                        type="button"
-                        className={`wa-pin-btn ${attachMenuOpen ? 'is-open' : ''}`}
-                        onClick={() => setAttachMenuOpen(v => !v)}
-                        title={isMr ? 'फोटो, व्हिडिओ, कॅमेरा किंवा दस्तऐवज जोडा' : 'Attach photo, video, camera or document'}
-                        aria-label={isMr ? 'फाइल जोडा' : 'Attach file'}
-                        aria-expanded={attachMenuOpen}
-                      >
-                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
-                        </svg>
-                      </button>
 
                       <input
                         ref={photoInputRef}

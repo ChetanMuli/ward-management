@@ -150,33 +150,6 @@ export default function UserPanel({ plainMode = false } = {}) {
   const user = getUser();
   const mr = (localStorage.getItem('ward_language') || 'en') === 'mr';
   const [language] = useState(mr ? 'mr' : 'en');
-  const [updates, setUpdates] = useState(() => _userPanelCache?.updates ?? null);
-  const [updateTotal, setUpdateTotal] = useState(() => _userPanelCache?.updateTotal ?? null);
-  const [schemes, setSchemes] = useState(() => _userPanelCache?.schemes ?? null);
-  const [messages, setMessages] = useState(() => _userPanelCache?.messages ?? null);
-  const [complaints, setComplaints] = useState(() => _userPanelCache?.complaints ?? null);
-  const [complaintTotal, setComplaintTotal] = useState(() => _userPanelCache?.complaintTotal ?? null);
-  const [team, setTeam] = useState(() => _userPanelCache?.team ?? null);
-  const [snapshot, setSnapshot] = useState(() => _userPanelCache?.snapshot ?? null);
-  const [portalConfig, setPortalConfig] = useState(() => _userPanelCache?.portalConfig ?? null);
-  const [shownHero, setShownHero] = useState(() => {
-    const qWard = typeof window !== 'undefined'
-      ? new URLSearchParams(window.location.search).get('wardId')
-      : null;
-    return readStickyHero(qWard || getUser()?.wardId, getSavedPanelId(qWard || getUser()?.wardId));
-  });
-  const [portalGallery, setPortalGallery] = useState(() => _userPanelCache?.portalGallery ?? null);
-  const [hospitals, setHospitals] = useState(() => _userPanelCache?.hospitals ?? null);
-  const [medicals, setMedicals] = useState(() => _userPanelCache?.medicals ?? null);
-  const [hospitalTotal, setHospitalTotal] = useState(() => _userPanelCache?.hospitalTotal ?? 0);
-  const [medicalTotal, setMedicalTotal] = useState(() => _userPanelCache?.medicalTotal ?? 0);
-  const [healthFilter, setHealthFilter] = useState('ALL');
-  const [targetWard, setTargetWard] = useState(null);
-  const [targetNagarsevak, setTargetNagarsevak] = useState(null);
-  const [portalNagarsevaks, setPortalNagarsevaks] = useState([]);
-  const [heroLoadFailed, setHeroLoadFailed] = useState(false);
-  const [error, setError] = useState('');
-  const [toast, setToast] = useState(null);
 
   const searchParams = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
   const isPlainFromUrl = typeof window !== 'undefined' && (
@@ -197,6 +170,31 @@ export default function UserPanel({ plainMode = false } = {}) {
   ) {
     _userPanelCache = null;
   }
+
+  const [updates, setUpdates] = useState(() => _userPanelCache?.updates ?? null);
+  const [updateTotal, setUpdateTotal] = useState(() => _userPanelCache?.updateTotal ?? null);
+  const [schemes, setSchemes] = useState(() => _userPanelCache?.schemes ?? null);
+  const [messages, setMessages] = useState(() => _userPanelCache?.messages ?? null);
+  const [complaints, setComplaints] = useState(() => _userPanelCache?.complaints ?? null);
+  const [complaintTotal, setComplaintTotal] = useState(() => _userPanelCache?.complaintTotal ?? null);
+  const [team, setTeam] = useState(() => _userPanelCache?.team ?? null);
+  const [snapshot, setSnapshot] = useState(() => _userPanelCache?.snapshot ?? null);
+  const [portalConfig, setPortalConfig] = useState(() => _userPanelCache?.portalConfig ?? null);
+  const [shownHero, setShownHero] = useState(() => (
+    _userPanelCache?.shownHero || readStickyHero(citizenWardId, panelId)
+  ));
+  const [portalGallery, setPortalGallery] = useState(() => _userPanelCache?.portalGallery ?? null);
+  const [hospitals, setHospitals] = useState(() => _userPanelCache?.hospitals ?? null);
+  const [medicals, setMedicals] = useState(() => _userPanelCache?.medicals ?? null);
+  const [hospitalTotal, setHospitalTotal] = useState(() => _userPanelCache?.hospitalTotal ?? 0);
+  const [medicalTotal, setMedicalTotal] = useState(() => _userPanelCache?.medicalTotal ?? 0);
+  const [healthFilter, setHealthFilter] = useState('ALL');
+  const [targetWard, setTargetWard] = useState(() => _userPanelCache?.targetWard ?? null);
+  const [targetNagarsevak, setTargetNagarsevak] = useState(() => _userPanelCache?.targetNagarsevak ?? null);
+  const [portalNagarsevaks, setPortalNagarsevaks] = useState(() => _userPanelCache?.portalNagarsevaks ?? []);
+  const [heroLoadFailed, setHeroLoadFailed] = useState(false);
+  const [error, setError] = useState('');
+  const [toast, setToast] = useState(null);
   const ward = targetWard || user?.ward;
   const unread = useMemo(() => (Array.isArray(messages) ? messages.filter(n => n.direction !== 'SENT' && !n.isRead).length : 0), [messages]);
 
@@ -222,20 +220,28 @@ export default function UserPanel({ plainMode = false } = {}) {
   const applyLiveHero = async (bannerUrl, { demoMode = false } = {}) => {
     const livePanel = getSavedPanelId(citizenWardId);
     if (!bannerUrl || isGenericDefaultHero(bannerUrl)) {
-      setShownHero(commitHero(citizenWardId, livePanel, CIVIC_DEFAULT_HERO));
-      return;
+      const committed = commitHero(citizenWardId, livePanel, CIVIC_DEFAULT_HERO);
+      shownHeroRef.current = committed;
+      setShownHero(committed);
+      return committed;
     }
     const next = resolveCitizenHeroUrl(bannerUrl, { demoMode: false, fallback: CIVIC_DEFAULT_HERO });
     if (isGenericDefaultHero(next)) {
-      setShownHero(commitHero(citizenWardId, livePanel, CIVIC_DEFAULT_HERO));
-      return;
+      const committed = commitHero(citizenWardId, livePanel, CIVIC_DEFAULT_HERO);
+      shownHeroRef.current = committed;
+      setShownHero(committed);
+      return committed;
     }
     if (sameHeroUrl(next, shownHeroRef.current)) {
-      commitHero(citizenWardId, livePanel, next);
-      return;
+      const committed = commitHero(citizenWardId, livePanel, next);
+      shownHeroRef.current = committed;
+      return committed;
     }
     const ready = await preloadHero(next);
-    setShownHero(commitHero(citizenWardId, livePanel, ready || next));
+    const committed = commitHero(citizenWardId, livePanel, ready || next);
+    shownHeroRef.current = committed;
+    setShownHero(committed);
+    return committed;
   };
 
   const load = async () => {
@@ -296,26 +302,32 @@ export default function UserPanel({ plainMode = false } = {}) {
       nextSnapshot = w.value?.data || null;
       setSnapshot(nextSnapshot);
     }
+    let nextTargetWard = targetWard;
+    let nextLiveNagar = targetNagarsevak;
+    let nextPortalNagarsevaks = portalNagarsevaks;
+    let nextShownHero = shownHeroRef.current || '';
     if (pc.status === 'fulfilled' && pc.value?.data) {
       const pcData = pc.value.data;
       nextPortalConfig = pcData.config || pcData;
       setPortalConfig(nextPortalConfig);
       if (pcData.ward) {
+        nextTargetWard = pcData.ward;
         setTargetWard(pcData.ward);
       }
       const purchased = (Array.isArray(pcData.purchasedNagarsevaks) ? pcData.purchasedNagarsevaks : [])
         .filter((n) => n && n.id && !n.isDemo);
       if (purchased.length === 1 && citizenWardId) savePanelId(citizenWardId, purchased[0].id);
       const savedId = getSavedPanelId(citizenWardId);
-      const liveNagar = purchased.find((n) => String(n.id) === String(savedId))
+      nextLiveNagar = purchased.find((n) => String(n.id) === String(savedId))
         || ((pcData.nagarsevak && !pcData.nagarsevak.isDemo) ? pcData.nagarsevak : null)
         || purchased[0]
         || null;
-      setPortalNagarsevaks(purchased.length ? purchased : (liveNagar ? [liveNagar] : []));
-      setTargetNagarsevak(liveNagar);
-      await applyLiveHero(nextPortalConfig?.heroBannerUrl, {
+      nextPortalNagarsevaks = purchased.length ? purchased : (nextLiveNagar ? [nextLiveNagar] : []);
+      setPortalNagarsevaks(nextPortalNagarsevaks);
+      setTargetNagarsevak(nextLiveNagar);
+      nextShownHero = await applyLiveHero(nextPortalConfig?.heroBannerUrl, {
         demoMode: Boolean(nextPortalConfig?.demoMode),
-      });
+      }) || shownHeroRef.current || '';
     }
     if (pg.status === 'fulfilled' && Array.isArray(pg.value?.data)) {
       nextPortalGallery = pg.value.data;
@@ -355,6 +367,10 @@ export default function UserPanel({ plainMode = false } = {}) {
       snapshot: nextSnapshot,
       portalConfig: nextPortalConfig || _userPanelCache?.portalConfig,
       portalGallery: Array.isArray(nextPortalGallery) ? nextPortalGallery : (_userPanelCache?.portalGallery || null),
+      targetWard: nextTargetWard || _userPanelCache?.targetWard || null,
+      targetNagarsevak: nextLiveNagar || _userPanelCache?.targetNagarsevak || null,
+      portalNagarsevaks: (nextPortalNagarsevaks && nextPortalNagarsevaks.length) ? nextPortalNagarsevaks : (_userPanelCache?.portalNagarsevaks || []),
+      shownHero: nextShownHero || _userPanelCache?.shownHero || '',
       hospitals: nextHospitals,
       medicals: nextMedicals,
       hospitalTotal: Number.isFinite(Number(hs.value?.meta?.kpis?.total ?? hs.value?.meta?.total)) ? Number(hs.value?.meta?.kpis?.total ?? hs.value?.meta?.total) : nextHospitals.length,
@@ -829,127 +845,78 @@ export default function UserPanel({ plainMode = false } = {}) {
               );
             }
 
+            const facilityCards = [
+              ...shownHospitals.map((h) => ({
+                key: `h-${h.id}`,
+                kindClass: 'is-hospital',
+                badge: hospitalTypeLabel(h.type, language === 'mr'),
+                flag: (Boolean(h.emergencyPhone) || /24\s*x\s*7|24\s*hours|casualty/i.test(`${h.openingHours || ''} ${h.facilities || ''}`))
+                  ? { label: language === 'mr' ? '२४x७ आणीबाणी' : '24x7 Emergency', cls: 'is-emergency' }
+                  : null,
+                wardLabel: formatWardNumber(h.ward?.wardNumber || ward?.wardNumber) || (language === 'mr' ? 'वॉर्ड' : 'Ward'),
+                title: h.name,
+                summary: [h.area?.name, h.address].filter(Boolean).join(' · '),
+                hours: h.openingHours || '',
+                phone: h.emergencyPhone || h.phone || '',
+                pinned: hasCoords(h.latitude, h.longitude),
+                lat: h.latitude,
+                lng: h.longitude,
+                route: '/hospitals?tab=hospitals',
+              })),
+              ...shownMedicals.map((m) => ({
+                key: `m-${m.id}`,
+                kindClass: 'is-medical',
+                badge: medicalTypeLabel(m.type, language === 'mr'),
+                flag: m.is24x7
+                  ? { label: language === 'mr' ? '२४x७ सुरू' : '24x7 Open', cls: 'is-open24' }
+                  : (m.homeDelivery ? { label: language === 'mr' ? 'डिलिव्हरी' : 'Delivery', cls: 'is-delivery' } : null),
+                wardLabel: formatWardNumber(m.ward?.wardNumber || ward?.wardNumber) || (language === 'mr' ? 'वॉर्ड' : 'Ward'),
+                title: translateMedicalName(m.name, language === 'mr'),
+                summary: [m.area?.name, m.address].filter(Boolean).join(' · '),
+                hours: m.openingHours || '',
+                phone: m.phone || '',
+                pinned: hasCoords(m.latitude, m.longitude),
+                lat: m.latitude,
+                lng: m.longitude,
+                route: '/hospitals?tab=medicals',
+              })),
+            ];
+
             return (
               <div className="home-health-grid">
-                {shownHospitals.map(h => {
-                  const pinned = hasCoords(h.latitude, h.longitude);
-                  const is24x7 = Boolean(h.emergencyPhone) || /24\s*x\s*7|24\s*hours|casualty/i.test(`${h.openingHours || ''} ${h.facilities || ''}`);
-                  return (
-                    <article key={`h-${h.id}`} className="home-health-card is-hospital">
-                      <div className="home-health-card-top">
-                        <div className="home-health-badges">
-                          <span className="home-health-kind-badge is-hospital">
-                            <HeartIcon size={12} />
-                            <span>{hospitalTypeLabel(h.type, language === 'mr')}</span>
-                          </span>
-                          {is24x7 && (
-                            <span className="home-health-flag is-emergency">
-                              {language === 'mr' ? '२४x७ आणीबाणी' : '24x7 Emergency'}
-                            </span>
-                          )}
-                        </div>
-                        <span className="home-health-ward-pill">
-                          {formatWardNumber(h.ward?.wardNumber || ward?.wardNumber) || (language === 'mr' ? 'वॉर्ड' : 'Ward')}
-                        </span>
+                {facilityCards.map((item) => (
+                  <article key={item.key} className={`home-feed-card home-health-card ${item.kindClass}`}>
+                    <div className="home-feed-top">
+                      <div className="home-feed-top-badges">
+                        <span className="home-feed-badge">{item.badge}</span>
+                        {item.flag && <span className={`home-feed-flag ${item.flag.cls}`}>{item.flag.label}</span>}
                       </div>
-
-                      <div className="home-health-card-body">
-                        <h3>{h.name}</h3>
-                        {h.area?.name && <div className="home-health-area">📍 {h.area.name}</div>}
-                        {h.address && <p className="home-health-address">{h.address}</p>}
-                        {h.openingHours && (
-                          <div className="home-health-meta-line">
-                            <ClockIcon size={13} />
-                            <span>{h.openingHours}</span>
-                          </div>
-                        )}
-                        {h.emergencyPhone && (
-                          <a href={`tel:${h.emergencyPhone}`} className="home-health-hotline">
-                            <span>🚨 {language === 'mr' ? 'आणीबाणी:' : 'Emergency:'}</span>
-                            <strong>{h.emergencyPhone}</strong>
+                      <time>{item.wardLabel}</time>
+                    </div>
+                    <h3>{item.title}</h3>
+                    {item.summary ? <p>{item.summary}</p> : null}
+                    <div className="home-feed-meta">
+                      <span>{item.hours || (language === 'mr' ? 'वॉर्ड आरोग्य सुविधा' : 'Verified ward facility')}</span>
+                      <div className="home-health-inline-actions">
+                        {item.phone && (
+                          <a href={`tel:${item.phone}`} className="home-feed-action-pill is-call">
+                            <PhoneIcon size={11} />
+                            <span>{language === 'mr' ? 'कॉल' : 'Call'}</span>
                           </a>
                         )}
-                      </div>
-
-                      <div className="home-health-card-actions">
-                        {h.phone && (
-                          <a href={`tel:${h.phone}`} className="home-health-btn is-call">
-                            <PhoneIcon size={13} />
-                            <span>{language === 'mr' ? 'कॉल करा' : 'Call'}</span>
+                        {item.pinned && (
+                          <a href={directionsUrl(item.lat, item.lng)} target="_blank" rel="noopener noreferrer" className="home-feed-action-pill is-map">
+                            <MapPinIcon size={11} />
+                            <span>{language === 'mr' ? 'दिशा' : 'Map'}</span>
                           </a>
                         )}
-                        {pinned && (
-                          <a href={directionsUrl(h.latitude, h.longitude)} target="_blank" rel="noopener noreferrer" className="home-health-btn is-map">
-                            <MapPinIcon size={13} />
-                            <span>{language === 'mr' ? 'दिशा' : 'Directions'}</span>
-                          </a>
-                        )}
-                        <button type="button" className="home-health-btn is-more" onClick={() => go('/hospitals?tab=hospitals')}>
-                          {language === 'mr' ? 'तपशील →' : 'Details →'}
+                        <button type="button" className="home-feed-action-pill" onClick={() => go(item.route)}>
+                          {language === 'mr' ? 'पहा →' : 'Open →'}
                         </button>
                       </div>
-                    </article>
-                  );
-                })}
-
-                {shownMedicals.map(m => {
-                  const pinned = hasCoords(m.latitude, m.longitude);
-                  return (
-                    <article key={`m-${m.id}`} className="home-health-card is-medical">
-                      <div className="home-health-card-top">
-                        <div className="home-health-badges">
-                          <span className="home-health-kind-badge is-medical">
-                            <MedicalIcon size={12} />
-                            <span>{medicalTypeLabel(m.type, language === 'mr')}</span>
-                          </span>
-                          {m.is24x7 && (
-                            <span className="home-health-flag is-open24">
-                              {language === 'mr' ? '२४x७ सुरू' : '24x7 Open'}
-                            </span>
-                          )}
-                          {m.homeDelivery && (
-                            <span className="home-health-flag is-delivery">
-                              {language === 'mr' ? 'डिलिव्हरी' : 'Delivery'}
-                            </span>
-                          )}
-                        </div>
-                        <span className="home-health-ward-pill">
-                          {formatWardNumber(m.ward?.wardNumber || ward?.wardNumber) || (language === 'mr' ? 'वॉर्ड' : 'Ward')}
-                        </span>
-                      </div>
-
-                      <div className="home-health-card-body">
-                        <h3>{translateMedicalName(m.name, language === 'mr')}</h3>
-                        {m.area?.name && <div className="home-health-area">📍 {m.area.name}</div>}
-                        {m.address && <p className="home-health-address">{m.address}</p>}
-                        {m.openingHours && (
-                          <div className="home-health-meta-line">
-                            <ClockIcon size={13} />
-                            <span>{m.openingHours}</span>
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="home-health-card-actions">
-                        {m.phone && (
-                          <a href={`tel:${m.phone}`} className="home-health-btn is-call">
-                            <PhoneIcon size={13} />
-                            <span>{language === 'mr' ? 'कॉल करा' : 'Call'}</span>
-                          </a>
-                        )}
-                        {pinned && (
-                          <a href={directionsUrl(m.latitude, m.longitude)} target="_blank" rel="noopener noreferrer" className="home-health-btn is-map">
-                            <MapPinIcon size={13} />
-                            <span>{language === 'mr' ? 'दिशा' : 'Directions'}</span>
-                          </a>
-                        )}
-                        <button type="button" className="home-health-btn is-more" onClick={() => go('/hospitals?tab=medicals')}>
-                          {language === 'mr' ? 'तपशील →' : 'Details →'}
-                        </button>
-                      </div>
-                    </article>
-                  );
-                })}
+                    </div>
+                  </article>
+                ))}
               </div>
             );
           })()

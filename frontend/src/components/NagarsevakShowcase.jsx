@@ -182,10 +182,13 @@ export default function NagarsevakShowcase({
         <div className="nagar-spotlight-header">
           <div className="nagar-header-left">
             <span className="nagar-kicker-badge">
-              <span className="nagar-kicker-icon">🏛️</span>
-              {isMr ? 'माननीय नगरसेवक' : 'WARD REPRESENTATIVE'}
+              {isMr ? 'निर्वाचित प्रभाग प्रतिनिधी' : 'ELECTED WARD REPRESENTATIVE'}
             </span>
-            {wardName ? <span className="nagar-ward-name-badge">{wardName}</span> : null}
+            {ward ? (
+              <span className="nagar-ward-name-badge">
+                {formatWardLabel(ward, isMr ? 'प्रभाग' : 'Ward')}
+              </span>
+            ) : null}
           </div>
           <div className="nagar-header-right">
             {wardSeat ? <span className="nagar-seat-badge">{wardSeat}</span> : null}
@@ -216,8 +219,12 @@ export default function NagarsevakShowcase({
               <h2 className="nagar-name">{name}</h2>
               <div className="nagar-designation-row">
                 <span className="nagar-role-tag">{isMr ? 'नगरसेवक / नगरसेविका' : 'Municipal Corporator'}</span>
-                <span className="nagar-divider">·</span>
-                <span className="nagar-ward-ref">{formatWardLabel(ward, 'Ward')}</span>
+                {wardName ? (
+                  <>
+                    <span className="nagar-divider">·</span>
+                    <span className="nagar-ward-ref">{wardName}</span>
+                  </>
+                ) : null}
               </div>
             </div>
 
