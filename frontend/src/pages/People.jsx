@@ -715,7 +715,7 @@ export default function People() {
                         </span>
                       ) : (
                         <span className="voter-status-badge not-specified">
-                          <span>?</span>
+                          <span>•</span>
                           <span>{isMr ? 'अस्पष्ट' : 'Not Specified'}</span>
                         </span>
                       )}

@@ -869,18 +869,18 @@ export default function Complaints() {
         <Empty>No complaints match the selected filters.</Empty>
       ) : (
         <div className="panel table-wrap">
-          <table className="complaints-table" style={{ tableLayout: 'auto', width: '100%' }}>
+          <table className="complaints-table">
             <thead>
               <tr>
-                <th style={{ width: '175px', minWidth: '175px' }}>Complaint #</th>
-                <th style={{ width: '185px', minWidth: '185px' }}>Citizen & Contact</th>
-                <th style={{ width: '255px', minWidth: '255px' }}>Issue & Location</th>
-                <th style={{ width: '110px', minWidth: '110px' }}>Ward / Area</th>
-                <th className="th-center" style={{ width: '105px', minWidth: '105px', textAlign: 'center' }}>
+                <th>Complaint #</th>
+                <th>Citizen & Contact</th>
+                <th>Issue & Location</th>
+                <th>Ward / Area</th>
+                <th className="th-center">
                   Status
                 </th>
-                <th style={{ width: '160px', minWidth: '160px' }}>Assignment</th>
-                <th style={{ width: '280px', minWidth: '280px', textAlign: 'center' }}>
+                <th>Assignment</th>
+                <th className="th-center">
                   Actions
                 </th>
               </tr>

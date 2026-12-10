@@ -53,7 +53,7 @@ export function PaginationBar({page=1,pages=1,total=0,limit=10,onPage,onLimit,li
 export function PageHeader({kicker,title,subtitle,action,children}){
  return <div className="page-header"><div className="page-header-title-box">{kicker&&<span className="page-kicker">{kicker}</span>}<h1>{title}</h1>{subtitle&&<p>{subtitle}</p>}</div>{action||children}</div>;
 }
-export function StatCard({label,value,hint,tone='',icon,onClick}){
+export function StatCard({label,value,hint,tone='',icon,badge,onClick}){
  const Tag=onClick?'button':'div';
  return (
   <Tag type={onClick?'button':undefined} className={`stat-card ${tone} ${onClick?'stat-card-link':''}`} onClick={onClick}>
@@ -61,7 +61,10 @@ export function StatCard({label,value,hint,tone='',icon,onClick}){
      <span>{label}</span>
      {icon && <div className="stat-card-icon-pill">{icon}</div>}
    </div>
-   <strong>{value??'—'}</strong>
+   <div className="stat-card-val-row">
+     <strong>{value??'—'}</strong>
+     {badge && <em className="stat-card-badge">{badge}</em>}
+   </div>
    {hint&&<small>{hint}</small>}
   </Tag>
  );

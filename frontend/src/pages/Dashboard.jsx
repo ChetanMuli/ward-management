@@ -13,13 +13,31 @@ import { formatWardLabel, formatWardNumber } from '../wardFormat';
 const complaintLabels = ['SUBMITTED', 'PENDING', 'ASSIGNED', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'];
 
 const PIPELINE_STAGES = [
-  { key: 'SUBMITTED', label: 'Submitted', sub: '', color: '#6366f1', step: '01' },
-  { key: 'PENDING', label: 'Pending', sub: '', color: '#f59e0b', step: '02' },
-  { key: 'ASSIGNED', label: 'Assigned', sub: '', color: '#0ea5e9', step: '03' },
-  { key: 'IN_PROGRESS', label: 'In progress', sub: '', color: '#8b5cf6', step: '04' },
-  { key: 'RESOLVED', label: 'Resolved', sub: '', color: '#10b981', step: '05' },
-  { key: 'CLOSED', label: 'Closed', sub: '', color: '#64748b', step: '06' },
+  { key: 'SUBMITTED', label: 'Submitted', sub: 'New requests', color: '#6366f1', step: '01' },
+  { key: 'PENDING', label: 'Pending', sub: 'Awaiting review', color: '#f59e0b', step: '02' },
+  { key: 'ASSIGNED', label: 'Assigned', sub: 'With field staff', color: '#0ea5e9', step: '03' },
+  { key: 'IN_PROGRESS', label: 'In progress', sub: 'Work ongoing', color: '#8b5cf6', step: '04' },
+  { key: 'RESOLVED', label: 'Resolved', sub: 'Issue fixed', color: '#10b981', step: '05' },
+  { key: 'CLOSED', label: 'Closed', sub: 'Verified closed', color: '#64748b', step: '06' },
 ];
+
+function DashIcon({ name }) {
+  const p = { viewBox: '0 0 24 24', width: 16, height: 16, fill: 'none', stroke: 'currentColor', strokeWidth: '2', strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true' };
+  if (name === 'houses') return <svg {...p}><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z" /></svg>;
+  if (name === 'apartments') return <svg {...p}><rect x="4" y="3" width="16" height="18" rx="1.5" /><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1M10 21v-3h4v3" /></svg>;
+  if (name === 'families') return <svg {...p}><circle cx="8.5" cy="7.5" r="2.5" /><circle cx="16" cy="8.5" r="2" /><path d="M3.5 19v-1c0-2 2.2-3.5 5-3.5s5 1.5 5 3.5v1M14 19v-.8c0-1.6 1.5-2.7 3.5-2.7s3.5 1.1 3.5 2.7V19" /></svg>;
+  if (name === 'citizens') return <svg {...p}><circle cx="12" cy="8" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></svg>;
+  if (name === 'voters') return <svg {...p}><path d="M9 11l3 3 7-7" /><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9" /></svg>;
+  if (name === 'hospitals') return <svg {...p}><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M12 8v8M8 12h8" /></svg>;
+  if (name === 'shops') return <svg {...p}><path d="M3 9l1.5-4.5h15L21 9v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><path d="M5 13v7h14v-7M10 20v-4h4v4" /></svg>;
+  if (name === 'complaints') return <svg {...p}><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /><path d="M12 9v4M12 17h.01" /></svg>;
+  if (name === 'users') return <svg {...p}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></svg>;
+  if (name === 'birthdays') return <svg {...p}><path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8" /><path d="M4 16s1.5-1 3-1 3 1 5 1 3.5-1 5-1 3 1 3 1M12 11V7M9 7h6" /></svg>;
+  if (name === 'follow18') return <svg {...p}><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4" /><circle cx="12" cy="12" r="3" /></svg>;
+  if (name === 'staff') return <svg {...p}><path d="M12 2l7 4v6c0 5-3.5 9-7 10-3.5-1-7-5-7-10V6z" /></svg>;
+  if (name === 'schedule') return <svg {...p}><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18M9 15l2 2 4-4" /></svg>;
+  return <svg {...p}><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>;
+}
 
 const SCHEDULE_CATEGORIES = [
   { key: 'VISIT', label: 'Field / Site Visit', color: '#0284c7', bg: '#e0f2fe' },
@@ -967,6 +985,27 @@ export default function Dashboard() {
   const assignedAreas = data.employee?.assignedAreas || [];
   const myEmployees = data.myEmployees || [];
 
+  // Instant visual KPIs & progress percentages (role- and permission-aware)
+  const totalComplaints = Number(data.complaints || 0);
+  const openComplaintsTotal = Number(data.openComplaints || 0);
+  const resolvedComplaintsTotal = Number(status.RESOLVED || 0) + Number(status.CLOSED || 0);
+  const inProgressComplaintsTotal = Number(status.ASSIGNED || 0) + Number(status.IN_PROGRESS || 0);
+  const pendingOnlyTotal = Math.max(0, totalComplaints - resolvedComplaintsTotal - inProgressComplaintsTotal);
+  const resolvedRate = totalComplaints > 0 ? Math.round((resolvedComplaintsTotal / totalComplaints) * 100) : 0;
+
+  const totalCitizens = Number(data.persons || 0);
+  const totalVoters = Number(data.voters || 0);
+  const totalNonVoters = Number(data.nonVoters || 0);
+  const upcoming18Total = Number(data.upcoming18Next90 || 0);
+  const voterBase = totalVoters + totalNonVoters > 0 ? totalVoters + totalNonVoters : totalCitizens;
+  const voterRate = voterBase > 0 ? Math.round((totalVoters / voterBase) * 100) : 0;
+
+  const todaySchedTotal = Number(scheduleSummary?.todayTotal ?? 0);
+  const todaySchedPending = Number(scheduleSummary?.todayPending ?? 0);
+  const yesterdaySchedPending = Number(scheduleSummary?.yesterdayRemaining ?? 0);
+  const todayEventsTotal = birthdays.length + dahava.length + varsha.length;
+  const upcomingOutreachTotal = Number(data.birthdaysNext30 || 0) + upcoming18Total;
+
   return (
     <div className={`admin-dashboard-page ${field ? 'is-field-desk' : 'is-admin-desk'}`}>
       {!field && (
@@ -1218,6 +1257,156 @@ export default function Dashboard() {
           </div>
         </section>
       )}
+
+      {/* AT-A-GLANCE PRIORITY SUMMARY + VISUAL PROGRESS INSIGHTS (All Roles) */}
+      <section className="dash-insights-shell" aria-label="At a glance summary">
+        <div className="dash-priority-grid">
+          {can('VIEW_COMPLAINTS') && (
+            <button type="button" className="dash-focus-card tone-amber" onClick={() => openTo('/complaints')}>
+              <div className="dash-focus-top">
+                <span className="dash-focus-icon"><DashIcon name="complaints" /></span>
+                <span className="dash-focus-pill">{resolvedRate}% Resolved</span>
+              </div>
+              <div className="dash-focus-label">{employee ? 'Assigned Complaints Open' : 'Complaints Needing Action'}</div>
+              <strong className="dash-focus-value">{openComplaintsTotal.toLocaleString('en-IN')}</strong>
+              <small className="dash-focus-meta">
+                {pendingOnlyTotal} new · {inProgressComplaintsTotal} ongoing · {totalComplaints} total
+              </small>
+            </button>
+          )}
+
+          {(can('VIEW_VOTERS') || can('VIEW_CITIZENS')) && (
+            <button type="button" className="dash-focus-card tone-emerald" onClick={() => openTo(can('VIEW_VOTERS') ? '/voters' : '/people')}>
+              <div className="dash-focus-top">
+                <span className="dash-focus-icon"><DashIcon name={can('VIEW_VOTERS') ? 'voters' : 'citizens'} /></span>
+                <span className="dash-focus-pill">{voterRate}% Voter Rate</span>
+              </div>
+              <div className="dash-focus-label">{can('VIEW_VOTERS') ? 'Verified Ward Voters' : 'Registered Citizens'}</div>
+              <strong className="dash-focus-value">{(can('VIEW_VOTERS') ? totalVoters : totalCitizens).toLocaleString('en-IN')}</strong>
+              <small className="dash-focus-meta">
+                {totalCitizens.toLocaleString('en-IN')} citizens · {Number(data.families || 0).toLocaleString('en-IN')} families
+              </small>
+            </button>
+          )}
+
+          {field && canViewSchedule ? (
+            <button type="button" className="dash-focus-card tone-blue" onClick={() => openTo('/schedules')}>
+              <div className="dash-focus-top">
+                <span className="dash-focus-icon"><DashIcon name="schedule" /></span>
+                <span className={`dash-focus-pill ${yesterdaySchedPending > 0 ? 'is-warn' : ''}`}>
+                  {yesterdaySchedPending > 0 ? `${yesterdaySchedPending} Overdue` : `${todaySchedTotal} Today`}
+                </span>
+              </div>
+              <div className="dash-focus-label">Pending Work Today</div>
+              <strong className="dash-focus-value">{todaySchedPending.toLocaleString('en-IN')}</strong>
+              <small className="dash-focus-meta">
+                {todayEventsTotal} ward event{todayEventsTotal === 1 ? '' : 's'} today · Tap to open agenda
+              </small>
+            </button>
+          ) : (can('VIEW_BIRTHDAYS') || can('VIEW_18PLUS')) && (
+            <button type="button" className="dash-focus-card tone-blue" onClick={() => openTo(can('VIEW_BIRTHDAYS') ? '/birthdays' : '/follow-up-18')}>
+              <div className="dash-focus-top">
+                <span className="dash-focus-icon"><DashIcon name="birthdays" /></span>
+                <span className="dash-focus-pill">Follow-ups</span>
+              </div>
+              <div className="dash-focus-label">Upcoming Outreach</div>
+              <strong className="dash-focus-value">{upcomingOutreachTotal.toLocaleString('en-IN')}</strong>
+              <small className="dash-focus-meta">
+                {Number(data.birthdaysNext30 || 0)} birthdays (30d) · {upcoming18Total} turning 18
+              </small>
+            </button>
+          )}
+
+          <button
+            type="button"
+            className="dash-focus-card tone-violet"
+            onClick={() => openTo((master || (nagar && can('VIEW_STAFF'))) ? '/staff' : (can('VIEW_CHAT') ? '/groups' : '/houses'))}
+          >
+            <div className="dash-focus-top">
+              <span className="dash-focus-icon"><DashIcon name={master || nagar ? 'staff' : 'houses'} /></span>
+              <span className="dash-focus-pill">
+                {can('VIEW_CHAT') ? `${chatUnread} Unread Chat` : 'Active Scope'}
+              </span>
+            </div>
+            <div className="dash-focus-label">
+              {master ? 'Active Nagarsevaks' : nagar ? 'My Ward Field Staff' : 'Assigned Colonies'}
+            </div>
+            <strong className="dash-focus-value">
+              {master
+                ? Number(data.corporatorCount || 0).toLocaleString('en-IN')
+                : nagar
+                  ? Number(data.managedEmployees || myEmployees.length || 0).toLocaleString('en-IN')
+                  : (assignedAreas.length ? assignedAreas.length : 'All')}
+            </strong>
+            <small className="dash-focus-meta">
+              {master
+                ? `${Number(data.hospitals || 0)} hospitals · ${Number(data.shops || 0)} shops`
+                : nagar
+                  ? `${Number(data.houses || 0).toLocaleString('en-IN')} houses · ${Number(data.hospitals || 0)} hospitals`
+                  : `${Number(data.houses || 0).toLocaleString('en-IN')} houses in assigned area`}
+            </small>
+          </button>
+        </div>
+
+        {(can('VIEW_COMPLAINTS') || can('VIEW_VOTERS') || can('VIEW_CITIZENS')) && (
+          <div className="dash-analytics-grid">
+            {can('VIEW_COMPLAINTS') && (
+              <div className="dash-progress-card">
+                <div className="dash-progress-head">
+                  <div>
+                    <span className="dash-progress-kicker">GRIEVANCE TRACKER</span>
+                    <h4>Complaint Resolution Progress</h4>
+                  </div>
+                  <strong className="dash-progress-pct is-emerald">{resolvedRate}% Resolved</strong>
+                </div>
+                <div className="dash-stacked-bar" role="img" aria-label={`Resolved ${resolvedRate}%`}>
+                  {totalComplaints > 0 ? (
+                    <>
+                      <span className="seg-resolved" style={{ width: `${(resolvedComplaintsTotal / totalComplaints) * 100}%` }} />
+                      <span className="seg-progress" style={{ width: `${(inProgressComplaintsTotal / totalComplaints) * 100}%` }} />
+                      <span className="seg-open" style={{ width: `${(pendingOnlyTotal / totalComplaints) * 100}%` }} />
+                    </>
+                  ) : (
+                    <span className="seg-empty" style={{ width: '100%' }} />
+                  )}
+                </div>
+                <div className="dash-progress-legend">
+                  <span><i className="dot-resolved" /> Resolved: <b>{resolvedComplaintsTotal}</b></span>
+                  <span><i className="dot-progress" /> In Progress: <b>{inProgressComplaintsTotal}</b></span>
+                  <span><i className="dot-open" /> Open / New: <b>{pendingOnlyTotal}</b></span>
+                </div>
+              </div>
+            )}
+
+            {(can('VIEW_VOTERS') || can('VIEW_CITIZENS')) && (
+              <div className="dash-progress-card">
+                <div className="dash-progress-head">
+                  <div>
+                    <span className="dash-progress-kicker">CENSUS & VOTER ROLL</span>
+                    <h4>Voter Registration Coverage</h4>
+                  </div>
+                  <strong className="dash-progress-pct is-teal">{voterRate}% Registered</strong>
+                </div>
+                <div className="dash-stacked-bar" role="img" aria-label={`Voters ${voterRate}%`}>
+                  {voterBase > 0 ? (
+                    <>
+                      <span className="seg-voter" style={{ width: `${(totalVoters / voterBase) * 100}%` }} />
+                      <span className="seg-nonvoter" style={{ width: `${(totalNonVoters / voterBase) * 100}%` }} />
+                    </>
+                  ) : (
+                    <span className="seg-empty" style={{ width: '100%' }} />
+                  )}
+                </div>
+                <div className="dash-progress-legend">
+                  <span><i className="dot-voter" /> Verified Voters: <b>{totalVoters.toLocaleString('en-IN')}</b></span>
+                  <span><i className="dot-nonvoter" /> Non-Voters: <b>{totalNonVoters.toLocaleString('en-IN')}</b></span>
+                  <span><i className="dot-follow18" /> 18+ Upcoming: <b>{upcoming18Total.toLocaleString('en-IN')}</b></span>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </section>
 
       {/* TODAY'S FIELD SCHEDULE (Birthdays, Dahava, Varshashraddha) */}
       {field && (
@@ -1575,6 +1764,9 @@ export default function Dashboard() {
           {can('VIEW_HOUSES') && (
             <StatCard
               label="Houses"
+              tone="tone-blue"
+              icon={<DashIcon name="houses" />}
+              badge="Open →"
               value={Number(data.houses || 0).toLocaleString('en-IN')}
               hint="Registered residential buildings"
               onClick={() => openTo('/houses')}
@@ -1584,6 +1776,9 @@ export default function Dashboard() {
           {can('VIEW_HOUSES') && (
             <StatCard
               label="Apartments"
+              tone="tone-indigo"
+              icon={<DashIcon name="apartments" />}
+              badge="Open →"
               value={Number(data.apartments || 0).toLocaleString('en-IN')}
               hint="Multi-unit societies"
               onClick={() => openTo('/houses')}
@@ -1593,6 +1788,9 @@ export default function Dashboard() {
           {can('VIEW_FAMILIES') && (
             <StatCard
               label="Families"
+              tone="tone-violet"
+              icon={<DashIcon name="families" />}
+              badge="Open →"
               value={Number(data.families || 0).toLocaleString('en-IN')}
               hint="Registered households"
               onClick={() => openTo('/families')}
@@ -1602,6 +1800,9 @@ export default function Dashboard() {
           {can('VIEW_CITIZENS') && (
             <StatCard
               label="Citizens"
+              tone="tone-teal"
+              icon={<DashIcon name="citizens" />}
+              badge="Directory"
               value={Number(data.persons || 0).toLocaleString('en-IN')}
               hint="Active resident directory"
               onClick={() => openTo('/people')}
@@ -1611,6 +1812,9 @@ export default function Dashboard() {
           {can('VIEW_VOTERS') && (
             <StatCard
               label="Voters"
+              tone="tone-emerald"
+              icon={<DashIcon name="voters" />}
+              badge={`${voterRate}%`}
               value={Number(data.voters || 0).toLocaleString('en-IN')}
               hint={`${Number(data.nonVoters || 0).toLocaleString('en-IN')} non-voters`}
               onClick={() => openTo('/voters')}
@@ -1624,23 +1828,32 @@ export default function Dashboard() {
           <div className="stat-grid">
           {(can('VIEW_HOSPITALS') || can('VIEW_HOUSES')) && (
             <StatCard
-              label="Hospitals"
+              label="Hospitals & Stores"
+              tone="tone-rose"
+              icon={<DashIcon name="hospitals" />}
+              badge="Directory"
               value={Number(data.hospitals || 0).toLocaleString('en-IN')}
-              hint="Ward health directory"
+              hint="Ward healthcare facilities"
               onClick={() => openTo('/hospitals')}
             />
           )}
           {can('VIEW_HOUSES') && (
             <StatCard
               label="Shops & offices"
+              tone="tone-blue"
+              icon={<DashIcon name="shops" />}
+              badge="Trade"
               value={Number(data.shops || 0).toLocaleString('en-IN')}
-              hint="Trade establishments"
+              hint="Commercial establishments"
               onClick={() => openTo('/shops')}
             />
           )}
           {can('VIEW_COMPLAINTS') && (
             <StatCard
               label="Open complaints"
+              tone="tone-amber"
+              icon={<DashIcon name="complaints" />}
+              badge={totalComplaints ? `${resolvedRate}% fixed` : 'Active'}
               value={Number(data.openComplaints || 0).toLocaleString('en-IN')}
               hint={`${Number(data.complaints || 0).toLocaleString('en-IN')} total registered`}
               onClick={() => openTo('/complaints')}
@@ -1649,8 +1862,11 @@ export default function Dashboard() {
           {can('VIEW_USERS') && (
             <StatCard
               label="Registered users"
+              tone="tone-indigo"
+              icon={<DashIcon name="users" />}
+              badge="Accounts"
               value={Number(data.citizenUsers || data.users || 0).toLocaleString('en-IN')}
-              hint="Citizen login accounts"
+              hint="Resident portal logins"
               onClick={() => openTo('/users')}
             />
           )}
@@ -1664,6 +1880,9 @@ export default function Dashboard() {
           {can('VIEW_BIRTHDAYS') && (
             <StatCard
               label="Birthdays Next 30 Days"
+              tone="tone-rose"
+              icon={<DashIcon name="birthdays" />}
+              badge="30 days"
               value={data.birthdaysNext30}
               hint="Upcoming citizen wishes"
               onClick={() => openTo('/birthdays')}
@@ -1673,8 +1892,11 @@ export default function Dashboard() {
           {can('VIEW_18PLUS') && (
             <StatCard
               label="18+ First-Time Voters"
+              tone="tone-teal"
+              icon={<DashIcon name="follow18" />}
+              badge="90 days"
               value={data.upcoming18Next90}
-              hint="Next 90 days follow-ups"
+              hint="New voter outreach queue"
               onClick={() => openTo('/follow-up-18')}
             />
           )}
@@ -1682,6 +1904,9 @@ export default function Dashboard() {
           {master && (
             <StatCard
               label="Nagarsevaks"
+              tone="tone-violet"
+              icon={<DashIcon name="staff" />}
+              badge="Active"
               value={data.corporatorCount}
               hint="Active municipal leaders"
               onClick={() => openTo('/staff')}
@@ -1691,6 +1916,9 @@ export default function Dashboard() {
           {nagar && can('VIEW_STAFF') && (
             <StatCard
               label="My Field Staff"
+              tone="tone-emerald"
+              icon={<DashIcon name="staff" />}
+              badge="Team"
               value={data.managedEmployees || myEmployees.length}
               hint="Active ward field team"
               onClick={() => openTo('/staff')}
@@ -1700,6 +1928,9 @@ export default function Dashboard() {
           {can('VIEW_CHAT') && (
             <StatCard
               label="Groups & Messages"
+              tone="tone-amber"
+              icon={<DashIcon name="chat" />}
+              badge={chatUnread ? `${chatUnread} new` : 'Inbox'}
               value={chatUnread}
               hint={
                 chatUnread
